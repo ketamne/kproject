@@ -214,6 +214,46 @@ pub fn new_firefox_profile_for_ketamin_mode(
 // Default profile mode for daily use is Casual (no RFP / no letterboxing).
 pub const FIREFOX_PREFS: &[(&str, &str)] = ketamin_core::firefox::CASUAL_FIREFOX_PREFS;
 
+pub const FIREFOX_DISTRIBUTION_POLICIES_JSON: &str = r#"{
+  "policies": {
+    "SearchEngines": {
+      "Default": "DuckDuckGo",
+      "PreventInstalls": false,
+      "Add": [
+        {
+          "Name": "DuckDuckGo",
+          "URLTemplate": "https://duckduckgo.com/?q={searchTerms}",
+          "Method": "GET",
+          "Alias": "@ddg"
+        },
+        {
+          "Name": "Startpage",
+          "URLTemplate": "https://www.startpage.com/sp/search?query={searchTerms}",
+          "Method": "GET",
+          "Alias": "@sp"
+        }
+      ]
+    }
+  }
+}
+"#;
+
+/// Garante `distribution\policies.json` ao lado do `firefox.exe` para que perfis efemeros
+/// iniciem imediatamente com motor de busca padrao focado em privacidade (DuckDuckGo).
+pub fn ensure_firefox_distribution_policies(firefox_dir: &Path) -> io::Result<PathBuf> {
+    let dist_dir = firefox_dir.join("distribution");
+    fs::create_dir_all(&dist_dir)?;
+    let policies_path = dist_dir.join("policies.json");
+    let needs_write = match fs::read_to_string(&policies_path) {
+        Ok(existing) => existing != FIREFOX_DISTRIBUTION_POLICIES_JSON,
+        Err(_) => true,
+    };
+    if needs_write {
+        fs::write(&policies_path, FIREFOX_DISTRIBUTION_POLICIES_JSON)?;
+    }
+    Ok(policies_path)
+}
+
 pub fn firefox_user_js_for(mode: ketamin_core::firefox::FirefoxProfileMode) -> String {
     ketamin_core::firefox::prefs_for_profile_mode(mode)
         .iter()
@@ -868,6 +908,9 @@ fn spawn_browser_session(
     let directory = executable
         .parent()
         .ok_or_else(|| io::Error::other("pasta do navegador ausente"))?;
+    if kind == BrowserKind::Firefox {
+        let _ = ensure_firefox_distribution_policies(directory);
+    }
     command.current_dir(if kind == BrowserKind::Tor {
         directory.parent().unwrap_or(directory)
     } else {
@@ -1107,6 +1150,7 @@ pub fn provision_firefox_bundle(
     reject_reparse_in_chain(&profile_dir).map_err(io::Error::other)?;
     let user_js_path = profile_dir.join("user.js");
     fs::write(&user_js_path, firefox_user_js_for(profile_mode))?;
+    ensure_firefox_distribution_policies(&ff_dir)?;
 
     Ok(ProvisionFirefoxResult {
         manifest_path,
@@ -1439,10 +1483,23 @@ mod tests {
         assert!(casual.manifest_path.is_file());
         let casual_js = fs::read_to_string(&casual.user_js_path).unwrap();
         assert!(!casual_js.contains(r#"user_pref("privacy.resistFingerprinting", true)"#));
+        assert!(casual_js.contains(r#"user_pref("keyword.enabled", true);"#));
+        assert!(casual_js.contains(r#"user_pref("browser.fixup.alternate.enabled", false);"#));
+        assert!(casual_js.contains(r#"user_pref("browser.search.suggest.enabled", false);"#));
+        assert!(casual_js.contains(r#"user_pref("browser.urlbar.suggest.searches", false);"#));
+
+        let policies_path = ff_dir.join(r"distribution\policies.json");
+        assert!(policies_path.is_file());
+        let policies_json: serde_json::Value =
+            serde_json::from_str(&fs::read_to_string(&policies_path).unwrap()).unwrap();
+        assert_eq!(policies_json["policies"]["SearchEngines"]["Default"], "DuckDuckGo");
+        assert_eq!(policies_json["policies"]["SearchEngines"]["PreventInstalls"], false);
 
         let fortaleza = provision_firefox_bundle(&root, FirefoxProfileMode::Fortaleza).unwrap();
         let fort_js = fs::read_to_string(&fortaleza.user_js_path).unwrap();
         assert!(fort_js.contains(r#"user_pref("privacy.resistFingerprinting", true)"#));
+        assert!(fort_js.contains(r#"user_pref("keyword.enabled", true);"#));
+        assert!(fort_js.contains(r#"user_pref("browser.fixup.alternate.enabled", false);"#));
 
         let mut probe = LocalFirefoxProbe::new(root.clone());
         let report = probe.check();
