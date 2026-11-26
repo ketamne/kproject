@@ -1,0 +1,15 @@
+[package]
+name = "ketamin-tui"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+[dependencies]
+ketamin-core = { path = "../core" }
+ketamin-protocol = { path = "../protocol" }
+ketamin-service = { path = "../service" }
+ketamin-windows = { path = "../windows-adapter" }
+ratatui = "0.29"
+crossterm = "0.28"
+unicode-width = "=0.2.0"
+serde.workspace = true
+serde_json.workspace = true

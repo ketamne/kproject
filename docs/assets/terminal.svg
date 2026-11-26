@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="968" height="670" viewBox="0 0 968 670">
+<rect width="100%" height="100%" fill="#11151b"/>
+<g font-family="Consolas, monospace" font-size="15" xml:space="preserve">
+<text x="16" y="31" fill="#d9dce3">┌──────────────────────────────────────────────────────────────────────────────────────────────────────┐</text>
+<text x="16" y="50" fill="#d9dce3">│ KETAMIN PROJECT  0.2.0-dev | M2.1                                                                    │</text>
+<text x="16" y="69" fill="#e6be78">│ Modo escolhido: Rastreio reduzido  |  SESSAO INATIVA                                                 │</text>
+<text x="16" y="88" fill="#d9dce3">│ Servico: consultando...                                                                              │</text>
+<text x="16" y="107" fill="#d9dce3">│ Aguardando consulta local. Protecao nao verificada.                                                  │</text>
+<text x="16" y="126" fill="#d9dce3">│                                                                                                      │</text>
+<text x="16" y="145" fill="#d9dce3">│                                                                                                      │</text>
+<text x="16" y="164" fill="#d9dce3">│                                                                                                      │</text>
+<text x="16" y="183" fill="#d9dce3">└──────────────────────────────────────────────────────────────────────────────────────────────────────┘</text>
+<text x="16" y="202" fill="#d9dce3">┌ Acoes ───────────────────────────────┐┌ Atividade local ─────────────────────────────────────────────┐</text>
+<text x="16" y="221" fill="#d9dce3">│&gt; Abrir Firefox temporario            ││&gt; ketamin-project --iniciar                                   │</text>
+<text x="16" y="240" fill="#d9dce3">│  /firefox                            ││[ok] nucleo e perfis carregados                               │</text>
+<text x="16" y="259" fill="#d9dce3">│  Abrir Tor Browser                   ││[ok] interface sem elevacao                                   │</text>
+<text x="16" y="278" fill="#d9dce3">│  /tor                                ││[--] verificando servico local                                │</text>
+<text x="16" y="297" fill="#d9dce3">│  Planejar ativacao                   ││M2.1: nenhuma protecao de rede aplicada.                      │</text>
+<text x="16" y="316" fill="#d9dce3">│  /ativar                             ││                                                              │</text>
+<text x="16" y="335" fill="#d9dce3">│  Escolher modo                       ││                                                              │</text>
+<text x="16" y="354" fill="#d9dce3">│  /modo                               ││                                                              │</text>
+<text x="16" y="373" fill="#d9dce3">│  Previa Ketamin Project              ││                                                              │</text>
+<text x="16" y="392" fill="#d9dce3">│  /marca                              ││                                                              │</text>
+<text x="16" y="411" fill="#d9dce3">│  Atualizar status                    ││                                                              │</text>
+<text x="16" y="430" fill="#d9dce3">│  /status                             ││                                                              │</text>
+<text x="16" y="449" fill="#d9dce3">│  Inspecionar rede                    ││                                                              │</text>
+<text x="16" y="468" fill="#d9dce3">│  /raio-x                             ││                                                              │</text>
+<text x="16" y="487" fill="#d9dce3">│  Auditar ambiente                    ││                                                              │</text>
+<text x="16" y="506" fill="#d9dce3">│  /auditar                            ││                                                              │</text>
+<text x="16" y="525" fill="#d9dce3">│                                      ││                                                              │</text>
+<text x="16" y="544" fill="#d9dce3">└──────────────────────────────────────┘└──────────────────────────────────────────────────────────────┘</text>
+<text x="16" y="563" fill="#d9dce3">┌ Comando | atualizacao manual ────────────────────────────────────────────────────────────────────────┐</text>
+<text x="16" y="582" fill="#d9dce3">│&gt;                                                                                                     │</text>
+<text x="16" y="601" fill="#d9dce3">└──────────────────────────────────────────────────────────────────────────────────────────────────────┘</text>
+<text x="16" y="620" fill="#d9dce3"> Setas/Enter: menu | Tab: completar | PgUp/PgDn: historico | F10: sair                                  </text>
+<text x="16" y="652" fill="#98a4b3">Prévia do painel | nenhuma sessão protegida</text>
+</g>
+</svg>

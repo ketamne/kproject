@@ -1,0 +1,16 @@
+[package]
+name = "ketamin-gui"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+ketamin-core = { path = "../core" }
+ketamin-protocol = { path = "../protocol" }
+ketamin-service = { path = "../service" }
+ketamin-windows = { path = "../windows-adapter" }
+ketamin-tui = { path = "../tui" }
+eframe.workspace = true
+egui.workspace = true
+egui_extras.workspace = true
+image.workspace = true

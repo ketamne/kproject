@@ -1,0 +1,40 @@
+name: Windows validation
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+
+concurrency:
+  group: validation-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install fixed Rust toolchain
+        shell: powershell
+        run: |
+          rustup toolchain install 1.90.0 --profile minimal --component rustfmt --component clippy
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          rustup default 1.90.0
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Format
+        run: cargo fmt --all -- --check
+      - name: Lint
+        run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      - name: Rust tests
+        run: cargo test --workspace --locked
+      - name: Build
+        run: cargo build --release --locked
+      - name: Real local IPC without service installation
+        run: ./target/release/ketamin-project.exe --ipc-self-test
+      - name: Native network subscriptions without traffic or changes
+        run: ./target/release/ketamin-project.exe --network-self-test
+      - name: Installation state ownership tests
+        shell: powershell
+        run: ./scripts/tests/Test-State.ps1
+      - name: Legacy isolated tests
+        shell: powershell
+        run: ./tools/limparastros/tests/Run-Tests.ps1

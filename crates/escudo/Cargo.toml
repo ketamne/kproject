@@ -1,0 +1,21 @@
+[package]
+name = "ketamin-escudo"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+ketamin-core = { path = "../core" }
+ketamin-protocol = { path = "../protocol" }
+ketamin-service = { path = "../service" }
+ketamin-windows = { path = "../windows-adapter" }
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { workspace = true, features = [
+    "Win32_Foundation",
+    "Win32_UI_Shell",
+    "Win32_UI_WindowsAndMessaging",
+    "Win32_Graphics_Gdi",
+    "Win32_System_LibraryLoader",
+    "Win32_System_Threading",
+] }

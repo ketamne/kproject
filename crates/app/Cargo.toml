@@ -1,0 +1,14 @@
+[package]
+name = "ketamin-project"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+[dependencies]
+ketamin-core = { path = "../core" }
+ketamin-protocol = { path = "../protocol" }
+ketamin-windows = { path = "../windows-adapter" }
+ketamin-service = { path = "../service" }
+ketamin-tui = { path = "../tui" }
+ketamin-gui = { path = "../gui" }
+ketamin-escudo = { path = "../escudo" }
+serde_json.workspace = true

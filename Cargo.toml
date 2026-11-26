@@ -1,0 +1,28 @@
+[workspace]
+resolver = "2"
+members = ["crates/core", "crates/protocol", "crates/windows-adapter", "crates/service", "crates/tui", "crates/gui", "crates/escudo", "crates/app"]
+
+[workspace.package]
+version = "0.4.0-dev"
+edition = "2021"
+rust-version = "1.90"
+license = "Apache-2.0"
+
+[workspace.dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+toml = "0.8"
+thiserror = "2"
+eframe = { version = "0.33.3", default-features = false, features = ["default_fonts", "glow"] }
+egui = { version = "0.33.3", default-features = false, features = ["default_fonts"] }
+egui_extras = { version = "0.33.3", default-features = false, features = ["image"] }
+image = { version = "0.25.6", default-features = false, features = ["png", "jpeg", "webp"] }
+windows-sys = { version = "0.59", features = ["Win32_Foundation", "Win32_Security", "Win32_Security_Authorization", "Win32_Storage_FileSystem", "Win32_System_IO", "Win32_System_Pipes", "Win32_System_Threading", "Win32_System_Memory", "Win32_System_Registry", "Win32_System_Rpc", "Win32_System_SystemInformation", "Win32_NetworkManagement_IpHelper", "Win32_NetworkManagement_Ndis", "Win32_NetworkManagement_Rras", "Win32_NetworkManagement_WindowsFilteringPlatform", "Win32_Networking_WinSock", "Win32_System_ProcessStatus", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging"] }
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+strip = true
+panic = "abort"
+

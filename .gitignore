@@ -1,0 +1,46 @@
+# Build & distribution outputs
+/target/
+/dist/
+*.exe
+*.dll
+*.pdb
+*.lib
+*.exp
+*.msi
+*.zip
+
+# Logs, temp & backups
+*.log
+*.tmp
+*.bak
+
+# Secrets, local state & configs
+.env
+.env.*
+!.env.example
+license.json
+.ketamin-ui.json
+
+# Ephemeral browser binaries & test fixtures
+/browsers/*
+!/browsers/.gitkeep
+!/browsers/LEIAME.md
+/profiles/*.tmp/
+test-fixture-*/
+
+# Isolated sub-repos & local dev tooling
+/landing-page/
+/.dev/
+/HANDOFF.md
+__pycache__/
+
+# IDE & OS metadata
+.vscode/
+.idea/
+.claude/
+.cursor/
+.gemini/
+.antigravity/
+.obsidian/
+Thumbs.db
+.DS_Store

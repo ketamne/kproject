@@ -1,0 +1,10 @@
+[package]
+name = "ketamin-protocol"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+[dependencies]
+ketamin-core = { path = "../core" }
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
