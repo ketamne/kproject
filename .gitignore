@@ -44,3 +44,6 @@ __pycache__/
 .obsidian/
 Thumbs.db
 .DS_Store
+
+.agents/
+AGENTS.md

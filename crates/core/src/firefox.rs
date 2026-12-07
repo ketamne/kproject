@@ -107,6 +107,8 @@ pub const FIREFOX_HARDENING_PREFS: &[(&str, &str)] = &[
     ("browser.urlbar.speculativeConnect.enabled", "false"),
     ("browser.search.suggest.enabled", "false"),
     ("browser.urlbar.suggest.searches", "false"),
+    ("keyword.enabled", "true"),
+    ("browser.fixup.alternate.enabled", "false"),
     ("identity.fxaccounts.enabled", "false"),
     ("extensions.pocket.enabled", "false"),
     ("privacy.sanitize.sanitizeOnShutdown", "true"),
@@ -171,6 +173,8 @@ pub const CASUAL_FIREFOX_PREFS: &[(&str, &str)] = &[
     ("browser.urlbar.speculativeConnect.enabled", "false"),
     ("browser.search.suggest.enabled", "false"),
     ("browser.urlbar.suggest.searches", "false"),
+    ("keyword.enabled", "true"),
+    ("browser.fixup.alternate.enabled", "false"),
     ("identity.fxaccounts.enabled", "false"),
     ("extensions.pocket.enabled", "false"),
     ("privacy.sanitize.sanitizeOnShutdown", "true"),
@@ -221,6 +225,8 @@ pub const FORTALEZA_FIREFOX_PREFS: &[(&str, &str)] = &[
     ("browser.urlbar.speculativeConnect.enabled", "false"),
     ("browser.search.suggest.enabled", "false"),
     ("browser.urlbar.suggest.searches", "false"),
+    ("keyword.enabled", "true"),
+    ("browser.fixup.alternate.enabled", "false"),
     ("identity.fxaccounts.enabled", "false"),
     ("extensions.pocket.enabled", "false"),
     ("privacy.sanitize.sanitizeOnShutdown", "true"),
@@ -742,11 +748,16 @@ mod tests {
             }
         }
 
-        // Ambos contem permissions.default.geo = 2 e media.peerconnection.ice.default_address_only = true
+        // Ambos contem permissions.default.geo = 2, media.peerconnection.ice.default_address_only = true
+        // e busca direta na barra de enderecos sem sugestoes antes do Enter
         for mode in [FirefoxProfileMode::Casual, FirefoxProfileMode::Fortaleza] {
             let prefs = prefs_for_profile_mode(mode);
             assert!(prefs.contains(&("permissions.default.geo", "2")));
             assert!(prefs.contains(&("media.peerconnection.ice.default_address_only", "true")));
+            assert!(prefs.contains(&("keyword.enabled", "true")));
+            assert!(prefs.contains(&("browser.fixup.alternate.enabled", "false")));
+            assert!(prefs.contains(&("browser.search.suggest.enabled", "false")));
+            assert!(prefs.contains(&("browser.urlbar.suggest.searches", "false")));
         }
 
         // Casual NAO contem RFP nem letterboxing
