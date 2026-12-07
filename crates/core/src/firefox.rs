@@ -11,11 +11,7 @@
 //!   modos `Casual` e `Bunker`) e o modo `Fortaleza` (`Casual` + `privacy.resistFingerprinting`
 //!   + `letterboxing`), enquanto o modo `Fantasma` nao usa Firefox (usa Tor Browser intocado).
 use crate::{
-    killswitch::validate_project_app,
-    leak::VerificationState,
-    plain,
-    snapshot::Feature,
-    Mode,
+    killswitch::validate_project_app, leak::VerificationState, plain, snapshot::Feature, Mode,
 };
 use serde::{Deserialize, Serialize};
 
@@ -137,9 +133,8 @@ pub const FIREFOX_HARDENING_PREFS: &[(&str, &str)] = &[
 
 /// Preferencias anti-fingerprint do modo `Casual` (protecao contra scripts de fingerprinting ETP,
 /// SEM `privacy.resistFingerprinting` e SEM `letterboxing`).
-pub const CASUAL_ANTI_FINGERPRINT_PREFS: &[(&str, &str)] = &[
-    ("privacy.trackingprotection.fingerprinting.enabled", "true"),
-];
+pub const CASUAL_ANTI_FINGERPRINT_PREFS: &[(&str, &str)] =
+    &[("privacy.trackingprotection.fingerprinting.enabled", "true")];
 
 /// Preferencias anti-fingerprint do modo `Fortaleza` (`Casual` + RFP + letterboxing).
 pub const FORTALEZA_ANTI_FINGERPRINT_PREFS: &[(&str, &str)] = &[
@@ -638,9 +633,9 @@ impl FirefoxProbe for FakeFirefoxProbe {
     fn check(&mut self) -> FirefoxReport {
         match &self.observation {
             Some(obs) => evaluate_firefox(obs),
-            None => FirefoxReport::not_verified(
-                "nenhuma observacao Firefox configurada na sonda falsa",
-            ),
+            None => {
+                FirefoxReport::not_verified("nenhuma observacao Firefox configurada na sonda falsa")
+            }
         }
     }
 }
@@ -649,8 +644,7 @@ impl FirefoxProbe for FakeFirefoxProbe {
 mod tests {
     use super::*;
 
-    const SAMPLE_FF_HASH: &str =
-        "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd";
+    const SAMPLE_FF_HASH: &str = "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd";
 
     fn valid_manifest() -> FirefoxManifest {
         FirefoxManifest {
@@ -715,7 +709,10 @@ mod tests {
         );
 
         // Fantasma NAO usa Firefox (usa Tor Browser intocado)
-        assert_eq!(firefox_profile_for_ketamin_mode(KetaminMode::Fantasma), None);
+        assert_eq!(
+            firefox_profile_for_ketamin_mode(KetaminMode::Fantasma),
+            None
+        );
         assert_eq!(prefs_for_ketamin_mode(KetaminMode::Fantasma), None);
         assert_eq!(firefox_profile_for_mode(Mode::Tor), None);
         assert_eq!(prefs_for_mode(Mode::Tor), None);
@@ -763,7 +760,9 @@ mod tests {
         // Casual NAO contem RFP nem letterboxing
         let casual = prefs_for_mode(Mode::Reduced).expect("Mode::Reduced usa perfil Casual");
         assert_eq!(casual, CASUAL_FIREFOX_PREFS);
-        assert!(!casual.iter().any(|(k, _)| *k == "privacy.resistFingerprinting"));
+        assert!(!casual
+            .iter()
+            .any(|(k, _)| *k == "privacy.resistFingerprinting"));
         assert!(!casual
             .iter()
             .any(|(k, _)| *k == "privacy.resistFingerprinting.letterboxing"));

@@ -58,9 +58,8 @@ pub fn create_hicon_from_png(png_bytes: &[u8], size_px: u16) -> io::Result<HICON
             "bytes do icone nao formam um PNG valido",
         ));
     }
-    let len = u32::try_from(png_bytes.len()).map_err(|_| {
-        io::Error::new(io::ErrorKind::InvalidData, "PNG excede o limite Win32")
-    })?;
+    let len = u32::try_from(png_bytes.len())
+        .map_err(|_| io::Error::new(io::ErrorKind::InvalidData, "PNG excede o limite Win32"))?;
     // CreateIconFromResourceEx copia os dados do PNG sincronamente antes de retornar o HICON.
     let hicon = unsafe {
         CreateIconFromResourceEx(
@@ -318,9 +317,7 @@ impl TrayBackend for Win32TrayBackend {
         }
 
         let exe = std::env::current_exe().map_err(|e| e.to_string())?;
-        let child = Process::new(exe)
-            .spawn()
-            .map_err(|e| e.to_string())?;
+        let child = Process::new(exe).spawn().map_err(|e| e.to_string())?;
         self.central_child = Some(child);
         Ok(())
     }
@@ -339,8 +336,7 @@ struct TrayWindowState {
 pub fn run() -> Result<(), Box<dyn std::error::Error>> {
     if ketamin_service::ipc::elevated()? {
         return Err(
-            "abra o Escudo sem Executar como administrador; somente o servico usa elevacao"
-                .into(),
+            "abra o Escudo sem Executar como administrador; somente o servico usa elevacao".into(),
         );
     }
 
@@ -452,10 +448,8 @@ unsafe extern "system" fn tray_window_proc(
         if !state_ptr.is_null() {
             let state = &mut *state_ptr;
             if state.taskbar_created_msg != 0 && message == state.taskbar_created_msg {
-                let tooltip = branding::shield_tooltip(
-                    state.controller.lang,
-                    state.controller.current_state,
-                );
+                let tooltip =
+                    branding::shield_tooltip(state.controller.lang, state.controller.current_state);
                 state
                     .controller
                     .backend

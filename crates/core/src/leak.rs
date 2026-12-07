@@ -77,7 +77,9 @@ impl LeakReport {
 /// Avalia de forma pura e conservadora (fail-closed) uma observacao de vazamento.
 pub fn evaluate_leak(obs: &LeakObservation) -> LeakReport {
     let Some(vpn_luid) = obs.expected_vpn_luid.filter(|&luid| luid != 0) else {
-        return LeakReport::not_verified("VPN desconectada ou sem LUID valido para verificar vazamento");
+        return LeakReport::not_verified(
+            "VPN desconectada ou sem LUID valido para verificar vazamento",
+        );
     };
 
     let dns = if obs.dns_resolver_luids.is_empty() {

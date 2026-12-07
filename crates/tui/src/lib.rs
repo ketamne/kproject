@@ -575,23 +575,17 @@ pub fn draw(frame: &mut Frame, app: &mut App) {
         vec![
             Span::styled(
                 format!(" {} ", &app_title[..2]),
-                Style::default()
-                    .fg(CMD_PINK)
-                    .add_modifier(Modifier::BOLD),
+                Style::default().fg(CMD_PINK).add_modifier(Modifier::BOLD),
             ),
             Span::styled(
                 format!("{rest} "),
-                Style::default()
-                    .fg(CMD_WHITE)
-                    .add_modifier(Modifier::BOLD),
+                Style::default().fg(CMD_WHITE).add_modifier(Modifier::BOLD),
             ),
         ]
     } else {
         vec![Span::styled(
             format!(" {app_title} "),
-            Style::default()
-                .fg(CMD_WHITE)
-                .add_modifier(Modifier::BOLD),
+            Style::default().fg(CMD_WHITE).add_modifier(Modifier::BOLD),
         )]
     };
     title_spans.extend([
@@ -608,7 +602,9 @@ pub fn draw(frame: &mut Frame, app: &mut App) {
         Span::styled("  |  ", Style::default().fg(CMD_GRAY)),
         Span::styled(
             header_badge,
-            Style::default().fg(badge_color).add_modifier(Modifier::BOLD),
+            Style::default()
+                .fg(badge_color)
+                .add_modifier(Modifier::BOLD),
         ),
     ]);
 
@@ -635,23 +631,23 @@ pub fn draw(frame: &mut Frame, app: &mut App) {
     let header_inner = header_block.inner(zones[0]);
     frame.render_widget(header_block, zones[0]);
 
-    let header_text_area = if area.width >= 92 && header_inner.height >= 2 && app.header_icon.is_some()
-    {
-        let hsplit = Layout::default()
-            .direction(Direction::Horizontal)
-            .constraints([Constraint::Length(5), Constraint::Min(40)])
-            .split(header_inner);
-        if let Some(ref icon_img) = app.header_icon {
-            let icon_lines = creator::render_half_block_lines(icon_img, 4, 2);
-            frame.render_widget(
-                Paragraph::new(icon_lines).style(Style::default().bg(CMD_BLACK)),
-                hsplit[0],
-            );
-        }
-        hsplit[1]
-    } else {
-        header_inner
-    };
+    let header_text_area =
+        if area.width >= 92 && header_inner.height >= 2 && app.header_icon.is_some() {
+            let hsplit = Layout::default()
+                .direction(Direction::Horizontal)
+                .constraints([Constraint::Length(5), Constraint::Min(40)])
+                .split(header_inner);
+            if let Some(ref icon_img) = app.header_icon {
+                let icon_lines = creator::render_half_block_lines(icon_img, 4, 2);
+                frame.render_widget(
+                    Paragraph::new(icon_lines).style(Style::default().bg(CMD_BLACK)),
+                    hsplit[0],
+                );
+            }
+            hsplit[1]
+        } else {
+            header_inner
+        };
     frame.render_widget(Paragraph::new(header), header_text_area);
 
     let (status_zone, main_zone, input_zone, footer_zone) = if blocking {
@@ -663,9 +659,7 @@ pub fn draw(frame: &mut Frame, app: &mut App) {
         frame.render_widget(
             Paragraph::new(Line::styled(
                 banner_msg,
-                Style::default()
-                    .fg(Color::Red)
-                    .add_modifier(Modifier::BOLD),
+                Style::default().fg(Color::Red).add_modifier(Modifier::BOLD),
             ))
             .block(
                 Block::default()
@@ -699,7 +693,10 @@ pub fn draw(frame: &mut Frame, app: &mut App) {
             Span::styled(vpn_val, Style::default().fg(vpn_col)),
         ]),
         Line::from(vec![
-            Span::styled(i18n::t(lang, "label_kill_switch"), Style::default().fg(CMD_WHITE)),
+            Span::styled(
+                i18n::t(lang, "label_kill_switch"),
+                Style::default().fg(CMD_WHITE),
+            ),
             Span::styled(ks_val, Style::default().fg(ks_col)),
         ]),
         Line::from(vec![
@@ -707,19 +704,31 @@ pub fn draw(frame: &mut Frame, app: &mut App) {
             Span::styled(tor_val, Style::default().fg(tor_col)),
         ]),
         Line::from(vec![
-            Span::styled(i18n::t(lang, "label_firefox"), Style::default().fg(CMD_WHITE)),
+            Span::styled(
+                i18n::t(lang, "label_firefox"),
+                Style::default().fg(CMD_WHITE),
+            ),
             Span::styled(ff_val, Style::default().fg(ff_col)),
         ]),
         Line::from(vec![
-            Span::styled(i18n::t(lang, "label_fingerprint"), Style::default().fg(CMD_WHITE)),
+            Span::styled(
+                i18n::t(lang, "label_fingerprint"),
+                Style::default().fg(CMD_WHITE),
+            ),
             Span::styled(fp_val, Style::default().fg(fp_col)),
         ]),
         Line::from(vec![
-            Span::styled(i18n::t(lang, "label_telemetry"), Style::default().fg(CMD_WHITE)),
+            Span::styled(
+                i18n::t(lang, "label_telemetry"),
+                Style::default().fg(CMD_WHITE),
+            ),
             Span::styled(tel_val, Style::default().fg(tel_col)),
         ]),
         Line::from(vec![
-            Span::styled(i18n::t(lang, "label_traces"), Style::default().fg(CMD_WHITE)),
+            Span::styled(
+                i18n::t(lang, "label_traces"),
+                Style::default().fg(CMD_WHITE),
+            ),
             Span::styled(ras_val, Style::default().fg(ras_col)),
         ]),
     ];
@@ -785,12 +794,18 @@ pub fn draw(frame: &mut Frame, app: &mut App) {
             ),
         ]),
         Line::from(vec![
-            Span::styled(i18n::t(lang, "label_kill_switch"), Style::default().fg(CMD_GRAY)),
+            Span::styled(
+                i18n::t(lang, "label_kill_switch"),
+                Style::default().fg(CMD_GRAY),
+            ),
             Span::styled(session_ks_label, Style::default().fg(session_ks_color)),
         ]),
     ];
     session.push(Line::from(vec![
-        Span::styled(i18n::t(lang, "session_prefs_prefix"), Style::default().fg(CMD_GRAY)),
+        Span::styled(
+            i18n::t(lang, "session_prefs_prefix"),
+            Style::default().fg(CMD_GRAY),
+        ),
         Span::styled(&app.session_prefs, Style::default().fg(Color::Yellow)),
     ]));
     session.push(Line::from(vec![
@@ -798,14 +813,20 @@ pub fn draw(frame: &mut Frame, app: &mut App) {
             i18n::t(lang, "session_firefox_tag"),
             Style::default().fg(CMD_PINK).add_modifier(Modifier::BOLD),
         ),
-        Span::styled(i18n::t(lang, "session_firefox_desc"), Style::default().fg(CMD_GRAY)),
+        Span::styled(
+            i18n::t(lang, "session_firefox_desc"),
+            Style::default().fg(CMD_GRAY),
+        ),
     ]));
     session.push(Line::from(vec![
         Span::styled(
             i18n::t(lang, "session_tor_tag"),
             Style::default().fg(CMD_PINK).add_modifier(Modifier::BOLD),
         ),
-        Span::styled(i18n::t(lang, "session_tor_desc"), Style::default().fg(CMD_GRAY)),
+        Span::styled(
+            i18n::t(lang, "session_tor_desc"),
+            Style::default().fg(CMD_GRAY),
+        ),
     ]));
     frame.render_widget(
         Paragraph::new(session).block(
@@ -1002,7 +1023,9 @@ pub fn default_reports_dir() -> PathBuf {
     if let Ok(local) = std::env::var("LOCALAPPDATA") {
         let trimmed = local.trim();
         if !trimmed.is_empty() {
-            return PathBuf::from(trimmed).join("KetaminProject").join("Reports");
+            return PathBuf::from(trimmed)
+                .join("KetaminProject")
+                .join("Reports");
         }
     }
     std::env::temp_dir().join("KetaminProject").join("Reports")
@@ -1268,7 +1291,10 @@ fn handle_bg_command(app: &mut App, arg: &str) {
             app.bg_filename = Some(name.clone());
             app.bg_image = Some(img);
             save_bg_prefs(app);
-            app.note(format!("{} {name}", i18n::t(lang, "bg_note_applied_prefix")));
+            app.note(format!(
+                "{} {name}",
+                i18n::t(lang, "bg_note_applied_prefix")
+            ));
         }
         None => {
             app.note(format!(
@@ -1311,10 +1337,19 @@ fn execute_command(app: &mut App, command: &str, sender: &mpsc::Sender<Message>)
                 app.session_state = i18n::t(new_lang, "session_state_inactive").into();
             }
             app.note(i18n::t(new_lang, "note_lang_switched"));
-        },
-        "/firefox" | "ketamin firefox" => { app.confirmation = Some(Pending::Firefox); app.note(i18n::t(lang, "note_firefox_prompt")); },
-        "/tor" | "tor start" => { app.confirmation = Some(Pending::Tor); app.note(i18n::t(lang, "note_tor_prompt")); },
-        "/limpar-sessao" => { app.confirmation = Some(Pending::SessionCleanup); app.note(i18n::t(lang, "note_cleanup_prompt")); },
+        }
+        "/firefox" | "ketamin firefox" => {
+            app.confirmation = Some(Pending::Firefox);
+            app.note(i18n::t(lang, "note_firefox_prompt"));
+        }
+        "/tor" | "tor start" => {
+            app.confirmation = Some(Pending::Tor);
+            app.note(i18n::t(lang, "note_tor_prompt"));
+        }
+        "/limpar-sessao" => {
+            app.confirmation = Some(Pending::SessionCleanup);
+            app.note(i18n::t(lang, "note_cleanup_prompt"));
+        }
         "/modo" => {
             app.mode = app.mode.next();
             app.note(format!(
@@ -1323,10 +1358,13 @@ fn execute_command(app: &mut App, command: &str, sender: &mpsc::Sender<Message>)
                 app.mode.label_in(lang),
                 i18n::t(lang, "note_mode_not_activated_suffix")
             ));
-        },
+        }
         "/status" | "/auditar" => {
-            if !app.busy { app.busy = true; update(sender.clone()); }
-        },
+            if !app.busy {
+                app.busy = true;
+                update(sender.clone());
+            }
+        }
         "ketamin start" | "/iniciar" | "/ativar" | "/activate" => {
             let plan = ketamin_core::plan(app.mode);
             app.note(format!(
@@ -1335,54 +1373,111 @@ fn execute_command(app: &mut App, command: &str, sender: &mpsc::Sender<Message>)
                 plan.intended.len(),
                 plan.catalog_version
             ));
-            for item in plan.intended { app.note(format!("pretendido: {item}")); }
-            for step in plan.recovery.into_iter().take(2) { app.note(format!("recuperacao: {step}")); }
+            for item in plan.intended {
+                app.note(format!("pretendido: {item}"));
+            }
+            for step in plan.recovery.into_iter().take(2) {
+                app.note(format!("recuperacao: {step}"));
+            }
             app.note(format!(
                 "{} (modo {})...",
                 i18n::t(lang, "note_activate_request_prefix"),
                 app.mode.label_in(lang)
             ));
             app.pending_service_command = Some(Command::Activate { mode: app.mode });
-        },
+        }
         "/desfazer" | "/undo" => {
             app.note(i18n::t(lang, "note_undo_request"));
             app.pending_service_command = Some(Command::Undo {});
-        },
+        }
         "/panico" | "/panic" => {
             app.note(i18n::t(lang, "note_panic_request"));
             app.pending_service_command = Some(Command::Panic {});
-        },
+        }
         "/raio-x" => {
             app.note("Interfaces locais (nao e auditoria de conexoes por processo):");
             if let Some(status) = &app.status {
                 let vpn = match status.host.network.ras_active_connections {
                     Some(count) => format!("{} conexao(oes) RAS ativa(s)", count),
-                    None => format!("consulta RAS indisponivel (erro {:?})", status.host.network.ras_query_error),
+                    None => format!(
+                        "consulta RAS indisponivel (erro {:?})",
+                        status.host.network.ras_query_error
+                    ),
                 };
-                let mut details = vec![format!("RAS Windows: {vpn}; nao prova VPN ou criptografia.")];
-                let entries: Vec<String> = status.host.adapters.iter().map(|a| format!("#{} {} | {} | {}", a.index, if a.up { "ATIVA" } else { "INATIVA" }, a.name, a.kind.label())).collect();
-                let mut candidates: Vec<_> = status.host.adapters.iter().filter(|adapter| adapter.kind.candidate()).collect(); candidates.sort_by_key(|a| (!status.host.network.candidate_luids.contains(&a.luid), !a.up, a.index)); for candidate in candidates {
+                let mut details = vec![format!(
+                    "RAS Windows: {vpn}; nao prova VPN ou criptografia."
+                )];
+                let entries: Vec<String> = status
+                    .host
+                    .adapters
+                    .iter()
+                    .map(|a| {
+                        format!(
+                            "#{} {} | {} | {}",
+                            a.index,
+                            if a.up { "ATIVA" } else { "INATIVA" },
+                            a.name,
+                            a.kind.label()
+                        )
+                    })
+                    .collect();
+                let mut candidates: Vec<_> = status
+                    .host
+                    .adapters
+                    .iter()
+                    .filter(|adapter| adapter.kind.candidate())
+                    .collect();
+                candidates.sort_by_key(|a| {
+                    (
+                        !status.host.network.candidate_luids.contains(&a.luid),
+                        !a.up,
+                        a.index,
+                    )
+                });
+                for candidate in candidates {
                     details.push(format!(
                         "Candidata #{} {} ({:?}) | usada pelas rotas amostradas: {}",
                         candidate.luid,
                         candidate.name,
                         candidate.kind,
-                        if status.host.network.candidate_luids.contains(&candidate.luid) { "sim" } else { "nao" }
+                        if status
+                            .host
+                            .network
+                            .candidate_luids
+                            .contains(&candidate.luid)
+                        {
+                            "sim"
+                        } else {
+                            "nao"
+                        }
                     ));
                 }
                 let mut routes = vec![format!("Rotas: {}", status.host.network.assessment.label())];
                 for route in &status.host.network.routes {
-                    let via = route.interface_luid.and_then(|id| status.host.adapters.iter().find(|a| a.luid == id)).map(|a| a.name.clone()).unwrap_or_else(|| route.error.map(|code| format!("rota indisponivel, Windows {code}")).unwrap_or_else(|| "interface nao encontrada".into()));
+                    let via = route
+                        .interface_luid
+                        .and_then(|id| status.host.adapters.iter().find(|a| a.luid == id))
+                        .map(|a| a.name.clone())
+                        .unwrap_or_else(|| {
+                            route
+                                .error
+                                .map(|code| format!("rota indisponivel, Windows {code}"))
+                                .unwrap_or_else(|| "interface nao encontrada".into())
+                        });
                     routes.push(format!("{} -> {}", route.destination, via));
                 }
-                if entries.is_empty() { details.push("Nenhuma interface disponivel nesta consulta.".into()); }
+                if entries.is_empty() {
+                    details.push("Nenhuma interface disponivel nesta consulta.".into());
+                }
                 details.extend(entries);
                 details.extend(routes);
-                for detail in details { app.note(detail); }
+                for detail in details {
+                    app.note(detail);
+                }
             }
             app.note("Amostras locais, sem enviar pacotes. Nao comprovam VPN, DNS seguro ou ausencia de vazamentos.");
             app.note("Processos, destinos e contagem de bloqueios: previstos no M6.");
-        },
+        }
         "/boletim" => {
             let user_env = std::env::var("USERNAME").ok();
             let host_env = std::env::var("COMPUTERNAME").ok();
@@ -1408,11 +1503,10 @@ fn execute_command(app: &mut App, command: &str, sender: &mpsc::Sender<Message>)
                         .replace("{path}", &path.display().to_string()),
                 ),
                 Err(error) => app.note(
-                    i18n::t(lang, "gui_note_report_failed")
-                        .replace("{error}", &error.to_string()),
+                    i18n::t(lang, "gui_note_report_failed").replace("{error}", &error.to_string()),
                 ),
             }
-        },
+        }
         "/navegar" => {
             if app.mode == Mode::Tor {
                 app.confirmation = Some(Pending::Tor);
@@ -1421,7 +1515,7 @@ fn execute_command(app: &mut App, command: &str, sender: &mpsc::Sender<Message>)
                 app.confirmation = Some(Pending::Firefox);
                 app.note(i18n::t(lang, "note_firefox_prompt"));
             }
-        },
+        }
         "/limpar" | "/clean" | "ketamin wipe" => app.confirmation = Some(Pending::Cleaner),
         "/creator" => {
             app.creator_image = creator::resolve_creator_image_path()
@@ -1435,7 +1529,7 @@ fn execute_command(app: &mut App, command: &str, sender: &mpsc::Sender<Message>)
                     .ok()
                 });
             app.creator_open = true;
-        },
+        }
         "/explicar" | "/ajuda" | "/help" => {
             app.note(i18n::t(lang, "help_header"));
             app.note(i18n::t(lang, "help_quickstart_title"));
@@ -1444,7 +1538,7 @@ fn execute_command(app: &mut App, command: &str, sender: &mpsc::Sender<Message>)
             app.note(i18n::t(lang, "help_cat_browsers"));
             app.note(i18n::t(lang, "help_cat_system"));
             app.note(i18n::t(lang, "help_shortcuts"));
-        },
+        }
         _ => app.note(i18n::t(lang, "note_unknown_command")),
     }
     true
@@ -1872,7 +1966,9 @@ mod tests {
     fn normal_and_small_terminals_render_without_claiming_protection() {
         for (width, height) in [(100, 32), (68, 24), (30, 10)] {
             let mut terminal = Terminal::new(TestBackend::new(width, height)).unwrap();
-            terminal.draw(|f| draw(f, &mut App::with_lang(Lang::PtBr))).unwrap();
+            terminal
+                .draw(|f| draw(f, &mut App::with_lang(Lang::PtBr)))
+                .unwrap();
             let rendered: String = terminal
                 .backend()
                 .buffer()
@@ -2099,7 +2195,8 @@ mod tests {
         assert!(app
             .log
             .iter()
-            .any(|line| line.contains("[serviço] Nenhuma alteração ativa no kill switch para desfazer.")));
+            .any(|line| line
+                .contains("[serviço] Nenhuma alteração ativa no kill switch para desfazer.")));
     }
 
     #[test]
@@ -2324,8 +2421,16 @@ mod tests {
         let root = std::env::temp_dir().join(format!("ketamin-bg-test-{uniq}"));
         let bg_dir = root.join("assets").join("backgrounds");
         std::fs::create_dir_all(&bg_dir).unwrap();
-        std::fs::write(bg_dir.join("default.png"), ketamin_core::branding::LOGO_64_PNG).unwrap();
-        std::fs::write(bg_dir.join("custom.png"), ketamin_core::branding::LOGO_128_PNG).unwrap();
+        std::fs::write(
+            bg_dir.join("default.png"),
+            ketamin_core::branding::LOGO_64_PNG,
+        )
+        .unwrap();
+        std::fs::write(
+            bg_dir.join("custom.png"),
+            ketamin_core::branding::LOGO_128_PNG,
+        )
+        .unwrap();
 
         assert_eq!(autocomplete_command("/bg"), Some("/bg"));
         assert_eq!(autocomplete_command("/fu"), Some("/fundo"));
@@ -2476,4 +2581,3 @@ mod tests {
         }
     }
 }
-

@@ -288,7 +288,9 @@ impl TelemetryProbe for FakeTelemetryProbe {
     fn check(&mut self) -> TelemetryReport {
         match &self.observation {
             Some(obs) => evaluate_telemetry(obs),
-            None => TelemetryReport::not_verified("nenhuma observacao na sonda falsa de telemetria"),
+            None => {
+                TelemetryReport::not_verified("nenhuma observacao na sonda falsa de telemetria")
+            }
         }
     }
 }

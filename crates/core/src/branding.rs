@@ -382,8 +382,7 @@ pub fn parse_ico_entries(ico_bytes: &[u8]) -> Result<Vec<IcoEntryInfo>, &'static
         let payload = &ico_bytes[start..end];
         let is_png = payload.starts_with(b"\x89PNG\r\n\x1a\n");
         if !is_png {
-            let header_size =
-                u32::from_le_bytes([payload[0], payload[1], payload[2], payload[3]]);
+            let header_size = u32::from_le_bytes([payload[0], payload[1], payload[2], payload[3]]);
             if header_size != 40 {
                 return Err("entrada .ico nao e PNG nem BITMAPINFOHEADER valido");
             }
@@ -483,7 +482,10 @@ mod tests {
             assert_eq!(entry.planes, 1);
             assert_eq!(entry.bit_count, 32);
             if entry.width == 256 {
-                assert!(entry.is_png, "a entrada 256 do .ico deve ser comprimida em PNG");
+                assert!(
+                    entry.is_png,
+                    "a entrada 256 do .ico deve ser comprimida em PNG"
+                );
                 let start = entry.image_offset as usize;
                 let end = start + entry.bytes_in_res as usize;
                 let (w, h, chunks) = inspect_png_chunks(&KETAMIN_ICO[start..end])

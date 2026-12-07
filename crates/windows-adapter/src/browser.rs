@@ -291,7 +291,10 @@ pub struct PreferenceCheck {
 /// Reads only the new Ketamin session's prefs.js for the default (`Casual`) profile.
 /// Missing prefs.js is not treated as success.
 pub fn verify_firefox_preferences(profile: &Path) -> io::Result<Vec<PreferenceCheck>> {
-    verify_firefox_preferences_for(profile, ketamin_core::firefox::FirefoxProfileMode::default())
+    verify_firefox_preferences_for(
+        profile,
+        ketamin_core::firefox::FirefoxProfileMode::default(),
+    )
 }
 
 /// Reads only the new Ketamin session's prefs.js for the given `FirefoxProfileMode`.
@@ -354,10 +357,7 @@ pub fn verify_firefox_preferences_for(
         .collect())
 }
 
-fn report_firefox_preferences_for(
-    profile: &Path,
-    mode: ketamin_core::firefox::FirefoxProfileMode,
-) {
+fn report_firefox_preferences_for(profile: &Path, mode: ketamin_core::firefox::FirefoxProfileMode) {
     let expected_prefs = ketamin_core::firefox::prefs_for_profile_mode(mode);
     match verify_firefox_preferences_for(profile, mode) {
         Ok(checks) => {
@@ -447,7 +447,9 @@ pub fn resolve_project_root_for(kind: BrowserKind) -> Option<PathBuf> {
 /// Verifica o manifesto SHA-256 do Tor Browser em `root`.
 pub fn verify_tor_manifest_for_root(root: &Path) -> bool {
     let obs = crate::tor::inspect_local_tor_installation(root);
-    ketamin_core::tor::evaluate_tor(&obs).integrity.is_verified()
+    ketamin_core::tor::evaluate_tor(&obs)
+        .integrity
+        .is_verified()
 }
 
 /// Verifica o manifesto SHA-256 do Firefox embutido em `root`.
@@ -900,7 +902,9 @@ fn spawn_browser_session(
 ) -> io::Result<()> {
     let executable = strip_verbatim_prefix(&locate(kind)?);
     let profile = if kind == BrowserKind::Firefox {
-        Some(strip_verbatim_prefix(&new_firefox_profile_for(firefox_mode)?))
+        Some(strip_verbatim_prefix(&new_firefox_profile_for(
+            firefox_mode,
+        )?))
     } else {
         None
     };
@@ -1132,8 +1136,7 @@ pub fn provision_firefox_bundle(
         ));
     }
     let clean_exe = canonicalize_checked(&exe_path).map_err(io::Error::other)?;
-    let binary_sha256 =
-        compute_firefox_sha256(Path::new(&clean_exe)).map_err(io::Error::other)?;
+    let binary_sha256 = compute_firefox_sha256(Path::new(&clean_exe)).map_err(io::Error::other)?;
 
     let manifest = FirefoxManifest {
         version: "local".into(),
@@ -1255,7 +1258,10 @@ mod tests {
         );
 
         // Fantasma NAO gera user.js nem perfil de Firefox
-        assert_eq!(firefox_user_js_for_ketamin_mode(KetaminMode::Fantasma), None);
+        assert_eq!(
+            firefox_user_js_for_ketamin_mode(KetaminMode::Fantasma),
+            None
+        );
         assert_eq!(
             new_firefox_profile_for_ketamin_mode(KetaminMode::Fantasma).unwrap(),
             None
@@ -1492,8 +1498,14 @@ mod tests {
         assert!(policies_path.is_file());
         let policies_json: serde_json::Value =
             serde_json::from_str(&fs::read_to_string(&policies_path).unwrap()).unwrap();
-        assert_eq!(policies_json["policies"]["SearchEngines"]["Default"], "DuckDuckGo");
-        assert_eq!(policies_json["policies"]["SearchEngines"]["PreventInstalls"], false);
+        assert_eq!(
+            policies_json["policies"]["SearchEngines"]["Default"],
+            "DuckDuckGo"
+        );
+        assert_eq!(
+            policies_json["policies"]["SearchEngines"]["PreventInstalls"],
+            false
+        );
 
         let fortaleza = provision_firefox_bundle(&root, FirefoxProfileMode::Fortaleza).unwrap();
         let fort_js = fs::read_to_string(&fortaleza.user_js_path).unwrap();

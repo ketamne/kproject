@@ -1,6 +1,6 @@
 //! Sonda de VPN do servico (E3/E4). Reexporta os tipos puros de `ketamin_core::vpn` e fornece
 //! `NoRealProbe` (fallback sem sonda) e `FakeVpnProbe` (para testes unitarios).
-pub use ketamin_core::vpn::{ classify, HostVpnProbe, VpnProbe, VpnReading };
+pub use ketamin_core::vpn::{classify, HostVpnProbe, VpnProbe, VpnReading};
 
 /// Sonda que nunca consulta o sistema e sempre devolve `NoProbe` (usada em autotestes isolados).
 #[derive(Debug, Default, Clone, Copy)]

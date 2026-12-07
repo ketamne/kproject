@@ -1,4 +1,4 @@
-﻿//! Sonda de VPN (somente leitura) e classificacao pura de adaptadores e rotas.
+//! Sonda de VPN (somente leitura) e classificacao pura de adaptadores e rotas.
 //!
 //! `Connected` significa EVIDENCIA DE ROTA: exatamente uma interface candidata (virtual, tunel
 //! ou PPP) concentra as rotas de amostra IPv4/IPv6 (ou IPv4 quando IPv6 nao possui rota ativa).
@@ -148,8 +148,18 @@ mod tests {
         let phys = adapter(1, Physical, true, "eth");
         let cases: Vec<(&str, Vec<AdapterInfo>, Vec<RouteObservation>, bool)> = vec![
             ("nenhum adaptador", vec![], routes(&[Some(5); 4]), false),
-            ("so fisico", vec![phys.clone()], routes(&[Some(1); 4]), false),
-            ("um tunel com as 4 rotas", vec![phys.clone(), tun(5)], routes(&[Some(5); 4]), true),
+            (
+                "so fisico",
+                vec![phys.clone()],
+                routes(&[Some(1); 4]),
+                false,
+            ),
+            (
+                "um tunel com as 4 rotas",
+                vec![phys.clone(), tun(5)],
+                routes(&[Some(5); 4]),
+                true,
+            ),
             (
                 "varios tuneis, rotas divididas",
                 vec![tun(5), tun(6)],
@@ -180,7 +190,12 @@ mod tests {
                 routes(&[Some(5), None, None, None]),
                 false,
             ),
-            ("erro em todas as rotas", vec![tun(5)], routes(&[None; 4]), false),
+            (
+                "erro em todas as rotas",
+                vec![tun(5)],
+                routes(&[None; 4]),
+                false,
+            ),
             ("LUID zero", vec![tun(0)], routes(&[Some(0); 4]), false),
             (
                 "tunel desativado",
@@ -219,7 +234,12 @@ mod tests {
     #[test]
     fn connected_carries_the_windows_adapter_name_not_a_brand_list() {
         let (reading, reason) = classify(
-            &[adapter(5, InterfaceKind::Tunnel, true, "Qualquer Nome\u{1b}[31m")],
+            &[adapter(
+                5,
+                InterfaceKind::Tunnel,
+                true,
+                "Qualquer Nome\u{1b}[31m",
+            )],
             &routes(&[Some(5); 4]),
         );
         assert_eq!(

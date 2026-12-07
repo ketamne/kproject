@@ -1,4 +1,4 @@
-﻿use crate::service::{ClientIdentity, BUILTIN_ADMINS_SID, LOCAL_SYSTEM_SID};
+use crate::service::{ClientIdentity, BUILTIN_ADMINS_SID, LOCAL_SYSTEM_SID};
 use ketamin_core::i18n::{self, Lang};
 use ketamin_protocol::{
     decode_request, decode_response, encode, Command, Request, Response, MAX_FRAME, VERSION,
@@ -84,11 +84,7 @@ pub fn valid_sid_syntax(sid: &str) -> bool {
 ///   - `BA` (`BUILTIN\Administrators`): controle total (`GA`)
 ///   - `owner`: no servico instalado recebe `GRGW` (`GENERIC_READ | GENERIC_WRITE`, sem
 ///     `FILE_CREATE_PIPE_INSTANCE` nem `GA`); no modo de desenvolvimento in-process recebe `GA`.
-pub fn build_pipe_sddl(
-    owner: &str,
-    development: bool,
-    lang: Lang,
-) -> Result<String, &'static str> {
+pub fn build_pipe_sddl(owner: &str, development: bool, lang: Lang) -> Result<String, &'static str> {
     if !valid_sid_syntax(owner) {
         return Err(i18n::t(lang, "auth_refused_invalid_owner_sid"));
     }
@@ -259,8 +255,7 @@ fn create_pipe(owner: &str, development: bool) -> io::Result<Owned> {
 
 fn create_pipe_with_name(pipe: &str, owner: &str, development: bool) -> io::Result<Owned> {
     let name = wide(pipe);
-    let sddl_str =
-        build_pipe_sddl(owner, development, Lang::detect_default()).map_err(invalid)?;
+    let sddl_str = build_pipe_sddl(owner, development, Lang::detect_default()).map_err(invalid)?;
     let sddl = wide(&sddl_str);
     let mut descriptor = null_mut();
     if unsafe {
@@ -431,14 +426,14 @@ fn authenticate_server(pipe: HANDLE, owner: &str, development: bool) -> io::Resu
     if unsafe { GetNamedPipeServerProcessId(pipe, &mut pid) } == 0 {
         return Err(error());
     }
-    let process = match Owned::new(unsafe { OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, 0, pid) })
-    {
-        Ok(process) => process,
-        Err(err) if should_accept_access_denied_server(development, err.raw_os_error()) => {
-            return Ok(());
-        }
-        Err(err) => return Err(err),
-    };
+    let process =
+        match Owned::new(unsafe { OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, 0, pid) }) {
+            Ok(process) => process,
+            Err(err) if should_accept_access_denied_server(development, err.raw_os_error()) => {
+                return Ok(());
+            }
+            Err(err) => return Err(err),
+        };
     let mut token = null_mut();
     if unsafe { OpenProcessToken(process.0, TOKEN_QUERY, &mut token) } == 0 {
         return Err(error());
@@ -564,7 +559,8 @@ pub fn self_test() -> io::Result<()> {
     let (sender, receiver) = mpsc::channel();
     // Servico de verdade, mas com backend falso em memoria e trava de laboratorio FECHADA: o
     // autoteste nunca toca na BFE e prova que as mutacoes sao recusadas.
-    let work_dir = std::env::temp_dir().join(format!("ketamin-ipc-self-test-{}", std::process::id()));
+    let work_dir =
+        std::env::temp_dir().join(format!("ketamin-ipc-self-test-{}", std::process::id()));
     let (service_handle, service_thread) = {
         let work_dir = work_dir.clone();
         crate::worker::spawn(move || {
@@ -700,7 +696,11 @@ mod tests {
             .read(true)
             .write(true)
             .open(&test_pipe);
-        assert!(client.is_ok(), "cliente nao elevado deve abrir pipe com GRGW: {:?}", client.err());
+        assert!(
+            client.is_ok(),
+            "cliente nao elevado deve abrir pipe com GRGW: {:?}",
+            client.err()
+        );
     }
 
     #[test]
@@ -711,4 +711,3 @@ mod tests {
         assert!(!should_accept_access_denied_server(false, None));
     }
 }
-

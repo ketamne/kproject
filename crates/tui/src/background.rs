@@ -90,7 +90,11 @@ pub fn load_ui_config(root_dir: &Path) -> LocalUiConfig {
         return LocalUiConfig::default();
     };
     let mut text = String::new();
-    if file.take(MAX_UI_CONFIG_BYTES + 1).read_to_string(&mut text).is_err() {
+    if file
+        .take(MAX_UI_CONFIG_BYTES + 1)
+        .read_to_string(&mut text)
+        .is_err()
+    {
         return LocalUiConfig::default();
     }
     let Ok(mut cfg) = serde_json::from_str::<LocalUiConfig>(&text) else {
@@ -166,12 +170,7 @@ pub fn list_available_backgrounds(bg_dir: &Path) -> Vec<String> {
 /// Procura `default.png`, `default.webp`, `default.jpg`, `default.jpeg` ou a primeira imagem disponivel.
 pub fn find_default_background_in_dir(bg_dir: &Path) -> Option<String> {
     let available = list_available_backgrounds(bg_dir);
-    for preferred in [
-        "default.png",
-        "default.webp",
-        "default.jpg",
-        "default.jpeg",
-    ] {
+    for preferred in ["default.png", "default.webp", "default.jpg", "default.jpeg"] {
         if let Some(found) = available
             .iter()
             .find(|name| name.eq_ignore_ascii_case(preferred))
@@ -220,7 +219,9 @@ pub fn embedded_fallback_image() -> Option<CreatorImage> {
 /// Le somente-leitura e decodifica um arquivo de background (`.png`, `.jpg`/`.jpeg`, `.webp`).
 pub fn load_background_image_from_path(path: &Path) -> Result<CreatorImage, CreatorImageError> {
     if !has_supported_extension(path) {
-        return Err(CreatorImageError::Invalid("extensao de imagem nao suportada"));
+        return Err(CreatorImageError::Invalid(
+            "extensao de imagem nao suportada",
+        ));
     }
     let bytes = read_regular_file_bounded(path, MAX_BG_IMAGE_BYTES)?;
     decode_background_image_bytes(&bytes)
@@ -244,7 +245,9 @@ pub fn decode_background_image_bytes(bytes: &[u8]) -> Result<CreatorImage, Creat
     }
     #[cfg(not(windows))]
     {
-        Err(CreatorImageError::Invalid("formato JPG/WebP requer Windows WIC"))
+        Err(CreatorImageError::Invalid(
+            "formato JPG/WebP requer Windows WIC",
+        ))
     }
 }
 
@@ -295,10 +298,7 @@ fn decode_via_wic(bytes: &[u8]) -> Result<CreatorImage, CreatorImageError> {
 
     #[link(name = "windowscodecs")]
     extern "system" {
-        fn WICCreateImagingFactory_Proxy(
-            sdk_version: u32,
-            pp_factory: *mut *mut c_void,
-        ) -> i32;
+        fn WICCreateImagingFactory_Proxy(sdk_version: u32, pp_factory: *mut *mut c_void) -> i32;
         fn IWICImagingFactory_CreateStream_Proxy(
             this: *mut c_void,
             pp_stream: *mut *mut c_void,
@@ -369,7 +369,9 @@ fn decode_via_wic(bytes: &[u8]) -> Result<CreatorImage, CreatorImageError> {
     unsafe {
         let hr_co = CoInitializeEx(null(), 0);
         if hr_co < 0 && hr_co != RPC_E_CHANGED_MODE {
-            return Err(CreatorImageError::Invalid("falha ao inicializar COM para WIC"));
+            return Err(CreatorImageError::Invalid(
+                "falha ao inicializar COM para WIC",
+            ));
         }
 
         let mut com = ComObjects {
@@ -399,7 +401,9 @@ fn decode_via_wic(bytes: &[u8]) -> Result<CreatorImage, CreatorImageError> {
         // Mantem uma copia mutavel local caso a API WIC acesse o ponteiro sem modificar.
         let mut local_buf = bytes.to_vec();
         if IWICStream_InitializeFromMemory_Proxy(com.stream, local_buf.as_mut_ptr(), len_u32) < 0 {
-            return Err(CreatorImageError::Invalid("falha ao carregar bytes no WICStream"));
+            return Err(CreatorImageError::Invalid(
+                "falha ao carregar bytes no WICStream",
+            ));
         }
 
         if IWICImagingFactory_CreateDecoderFromStream_Proxy(
@@ -411,7 +415,9 @@ fn decode_via_wic(bytes: &[u8]) -> Result<CreatorImage, CreatorImageError> {
         ) < 0
             || com.decoder.is_null()
         {
-            return Err(CreatorImageError::Invalid("formato de imagem invalido ou codec ausente"));
+            return Err(CreatorImageError::Invalid(
+                "formato de imagem invalido ou codec ausente",
+            ));
         }
 
         if IWICBitmapDecoder_GetFrame_Proxy(com.decoder, 0, &mut com.frame) < 0
@@ -423,7 +429,9 @@ fn decode_via_wic(bytes: &[u8]) -> Result<CreatorImage, CreatorImageError> {
         let mut width = 0u32;
         let mut height = 0u32;
         if IWICBitmapSource_GetSize_Proxy(com.frame, &mut width, &mut height) < 0 {
-            return Err(CreatorImageError::Invalid("falha ao consultar dimensoes da imagem"));
+            return Err(CreatorImageError::Invalid(
+                "falha ao consultar dimensoes da imagem",
+            ));
         }
         if width == 0 || height == 0 || width > MAX_BG_IMAGE_DIM || height > MAX_BG_IMAGE_DIM {
             return Err(CreatorImageError::TooLargeDimensions(width, height));
@@ -436,7 +444,9 @@ fn decode_via_wic(bytes: &[u8]) -> Result<CreatorImage, CreatorImageError> {
         ) < 0
             || com.converted.is_null()
         {
-            return Err(CreatorImageError::Invalid("falha ao converter imagem para RGBA"));
+            return Err(CreatorImageError::Invalid(
+                "falha ao converter imagem para RGBA",
+            ));
         }
 
         let Some(stride) = width.checked_mul(4) else {
@@ -454,7 +464,9 @@ fn decode_via_wic(bytes: &[u8]) -> Result<CreatorImage, CreatorImageError> {
             raw_rgba.as_mut_ptr(),
         ) < 0
         {
-            return Err(CreatorImageError::Invalid("falha ao copiar pixels da imagem"));
+            return Err(CreatorImageError::Invalid(
+                "falha ao copiar pixels da imagem",
+            ));
         }
 
         let rgba = raw_rgba

@@ -222,7 +222,9 @@ pub fn validate_project_app(project_root: &str, path: &str) -> Result<AppKind, S
     };
     let file = app.last().map(String::as_str).unwrap_or_default();
     if !allowed.contains(&file) {
-        return Err(format!("executavel {file} nao permitido para este navegador"));
+        return Err(format!(
+            "executavel {file} nao permitido para este navegador"
+        ));
     }
     Ok(kind)
 }
@@ -299,7 +301,9 @@ impl Plan {
 pub enum State {
     Off,
     /// Bloqueio ativo e permissao da VPN presente.
-    Armed { luid: u64 },
+    Armed {
+        luid: u64,
+    },
     /// Bloqueio ativo sem permissao da VPN: os programas filtrados estao sem rede.
     Blocking,
     /// A aplicacao do plano falhou. Os filtros ja instalados sao MANTIDOS (falha fechada).
@@ -510,7 +514,9 @@ impl Machine {
         let current = match self.state {
             State::Armed { luid } => Some(luid),
             State::Blocking => None,
-            State::Off | State::Failed => return Plan::noop("ignorado: kill switch nao esta operando"),
+            State::Off | State::Failed => {
+                return Plan::noop("ignorado: kill switch nao esta operando")
+            }
         };
         if current == luid {
             return Plan::noop("LUID da VPN inalterado");
@@ -653,9 +659,10 @@ mod tests {
                 );
             }
         }
-        assert!(machine.installed().iter().all(|f| {
-            f.action == Action::Block || f.condition != Condition::AnyInterface
-        }));
+        assert!(machine
+            .installed()
+            .iter()
+            .all(|f| { f.action == Action::Block || f.condition != Condition::AnyInterface }));
         assert!(machine
             .installed()
             .iter()
@@ -807,7 +814,14 @@ mod tests {
 
     #[test]
     fn missing_or_wrong_lab_gate_refuses_and_leaves_machine_off() {
-        for value in [None, Some(""), Some("0"), Some("true"), Some("11"), Some(" 1")] {
+        for value in [
+            None,
+            Some(""),
+            Some("0"),
+            Some("true"),
+            Some("11"),
+            Some(" 1"),
+        ] {
             let mut machine = Machine::default();
             let mut req = request(&[FIREFOX], Some(1));
             req.lab_apps = vec![r"D:\lab\curl-copy.exe".into()];
@@ -879,7 +893,9 @@ mod tests {
             Ok(AppKind::Tor)
         );
         for transport in ["lyrebird.exe", "conjure-client.exe", "snowflake-client.exe"] {
-            let path = format!(r"C:\Ketamin\browsers\tor\Browser\TorBrowser\Tor\PluggableTransports\{transport}");
+            let path = format!(
+                r"C:\Ketamin\browsers\tor\Browser\TorBrowser\Tor\PluggableTransports\{transport}"
+            );
             assert_eq!(validate_project_app(ROOT, &path), Ok(AppKind::Tor));
         }
     }
@@ -923,7 +939,9 @@ mod tests {
     #[test]
     fn app_count_and_duplicates_are_validated() {
         assert_eq!(
-            Machine::default().enable(request(&[], Some(1))).unwrap_err(),
+            Machine::default()
+                .enable(request(&[], Some(1)))
+                .unwrap_err(),
             Refusal::NoApps
         );
         assert!(matches!(
@@ -933,7 +951,9 @@ mod tests {
             Refusal::App { .. }
         ));
         let mut req = request(&[], Some(1));
-        req.lab_apps = (0..=MAX_APPS).map(|n| format!(r"D:\lab\p{n}.exe")).collect();
+        req.lab_apps = (0..=MAX_APPS)
+            .map(|n| format!(r"D:\lab\p{n}.exe"))
+            .collect();
         assert_eq!(
             Machine::default().enable(req).unwrap_err(),
             Refusal::TooManyApps
@@ -1035,14 +1055,10 @@ mod tests {
     fn summary_never_claims_real_protection() {
         for lang in [crate::i18n::Lang::En, crate::i18n::Lang::PtBr] {
             let (mut m, _) = enabled(&[FIREFOX], Some(77));
-            for text in [
-                Machine::default().summary_in(lang),
-                m.summary_in(lang),
-                {
-                    m.vpn_changed(None);
-                    m.summary_in(lang)
-                },
-            ] {
+            for text in [Machine::default().summary_in(lang), m.summary_in(lang), {
+                m.vpn_changed(None);
+                m.summary_in(lang)
+            }] {
                 assert!(
                     text.contains("NOT VERIFIED") || text.contains("NAO VERIFICADA"),
                     "summary must state unverified: {text}"

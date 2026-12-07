@@ -270,14 +270,12 @@ fn validate_header(hdr: &PngHeader) -> Result<(), CreatorImageError> {
     }
     let valid = matches!(
         (hdr.color_type, hdr.bit_depth),
-        (0, 1 | 2 | 4 | 8 | 16)
-            | (2, 8 | 16)
-            | (3, 1 | 2 | 4 | 8)
-            | (4, 8 | 16)
-            | (6, 8 | 16)
+        (0, 1 | 2 | 4 | 8 | 16) | (2, 8 | 16) | (3, 1 | 2 | 4 | 8) | (4, 8 | 16) | (6, 8 | 16)
     );
     if !valid {
-        return Err(CreatorImageError::Invalid("formato de cor PNG nao suportado"));
+        return Err(CreatorImageError::Invalid(
+            "formato de cor PNG nao suportado",
+        ));
     }
     Ok(())
 }
@@ -327,13 +325,48 @@ struct Adam7Pass {
 }
 
 const ADAM7_PASSES: [Adam7Pass; 7] = [
-    Adam7Pass { x0: 0, y0: 0, dx: 8, dy: 8 },
-    Adam7Pass { x0: 4, y0: 0, dx: 8, dy: 8 },
-    Adam7Pass { x0: 0, y0: 4, dx: 4, dy: 8 },
-    Adam7Pass { x0: 2, y0: 0, dx: 4, dy: 4 },
-    Adam7Pass { x0: 0, y0: 2, dx: 2, dy: 4 },
-    Adam7Pass { x0: 1, y0: 0, dx: 2, dy: 2 },
-    Adam7Pass { x0: 0, y0: 1, dx: 1, dy: 2 },
+    Adam7Pass {
+        x0: 0,
+        y0: 0,
+        dx: 8,
+        dy: 8,
+    },
+    Adam7Pass {
+        x0: 4,
+        y0: 0,
+        dx: 8,
+        dy: 8,
+    },
+    Adam7Pass {
+        x0: 0,
+        y0: 4,
+        dx: 4,
+        dy: 8,
+    },
+    Adam7Pass {
+        x0: 2,
+        y0: 0,
+        dx: 4,
+        dy: 4,
+    },
+    Adam7Pass {
+        x0: 0,
+        y0: 2,
+        dx: 2,
+        dy: 4,
+    },
+    Adam7Pass {
+        x0: 1,
+        y0: 0,
+        dx: 2,
+        dy: 2,
+    },
+    Adam7Pass {
+        x0: 0,
+        y0: 1,
+        dx: 1,
+        dy: 2,
+    },
 ];
 
 fn pass_dim(total: u32, start: u32, step: u32) -> u32 {
@@ -364,7 +397,8 @@ fn decode_pixels(
             );
             let row_slice = &unfiltered[(y as usize) * row_len..(y as usize + 1) * row_len];
             for x in 0..hdr.width {
-                let pixel = sample_rgba(hdr.color_type, hdr.bit_depth, row_slice, x, palette, trns)?;
+                let pixel =
+                    sample_rgba(hdr.color_type, hdr.bit_depth, row_slice, x, palette, trns)?;
                 out[(y as usize) * (hdr.width as usize) + (x as usize)] = pixel;
             }
         }
@@ -520,13 +554,12 @@ fn sample_rgba(
         (0, 1 | 2 | 4 | 8) => {
             let raw = sub_byte_sample(row, x, bit_depth);
             let g = scale_gray_to_u8(raw, bit_depth);
-            let alpha = if trns.len() >= 2
-                && u16::from_be_bytes([trns[0], trns[1]]) == u16::from(raw)
-            {
-                0
-            } else {
-                255
-            };
+            let alpha =
+                if trns.len() >= 2 && u16::from_be_bytes([trns[0], trns[1]]) == u16::from(raw) {
+                    0
+                } else {
+                    255
+                };
             Ok([g, g, g, alpha])
         }
         (0, 16) => {
@@ -572,9 +605,9 @@ fn sample_rgba(
         }
         (3, 1 | 2 | 4 | 8) => {
             let pal_idx = usize::from(sub_byte_sample(row, x, bit_depth));
-            let rgb = palette
-                .get(pal_idx)
-                .ok_or(CreatorImageError::Invalid("indice de paleta fora do limite"))?;
+            let rgb = palette.get(pal_idx).ok_or(CreatorImageError::Invalid(
+                "indice de paleta fora do limite",
+            ))?;
             let alpha = trns.get(pal_idx).copied().unwrap_or(255);
             Ok([rgb[0], rgb[1], rgb[2], alpha])
         }
@@ -596,7 +629,9 @@ fn sample_rgba(
             let off = idx * 8;
             Ok([row[off], row[off + 2], row[off + 4], row[off + 6]])
         }
-        _ => Err(CreatorImageError::Invalid("combinacao de cor/profundidade invalida")),
+        _ => Err(CreatorImageError::Invalid(
+            "combinacao de cor/profundidade invalida",
+        )),
     }
 }
 
@@ -624,7 +659,9 @@ impl<'a> BitReader<'a> {
     fn read_bit(&mut self) -> Result<u32, CreatorImageError> {
         if self.bit_count == 0 {
             if self.byte_pos >= self.data.len() {
-                return Err(CreatorImageError::Invalid("fim inesperado do fluxo DEFLATE"));
+                return Err(CreatorImageError::Invalid(
+                    "fim inesperado do fluxo DEFLATE",
+                ));
             }
             self.bit_buf = u32::from(self.data[self.byte_pos]);
             self.byte_pos += 1;
@@ -639,7 +676,9 @@ impl<'a> BitReader<'a> {
     fn read_bits(&mut self, n: u8) -> Result<u32, CreatorImageError> {
         while self.bit_count < n {
             if self.byte_pos >= self.data.len() {
-                return Err(CreatorImageError::Invalid("fim inesperado do fluxo DEFLATE"));
+                return Err(CreatorImageError::Invalid(
+                    "fim inesperado do fluxo DEFLATE",
+                ));
             }
             self.bit_buf |= u32::from(self.data[self.byte_pos]) << self.bit_count;
             self.byte_pos += 1;
@@ -659,7 +698,9 @@ impl<'a> BitReader<'a> {
 
     fn read_u16_aligned(&mut self) -> Result<u16, CreatorImageError> {
         if self.byte_pos + 2 > self.data.len() {
-            return Err(CreatorImageError::Invalid("bloco DEFLATE nao comprimido truncado"));
+            return Err(CreatorImageError::Invalid(
+                "bloco DEFLATE nao comprimido truncado",
+            ));
         }
         let v = u16::from_le_bytes([self.data[self.byte_pos], self.data[self.byte_pos + 1]]);
         self.byte_pos += 2;
@@ -755,7 +796,9 @@ fn dynamic_tables(
     let hdist = reader.read_bits(5)? as usize + 1;
     let hclen = reader.read_bits(4)? as usize + 4;
     if hlit > 286 || hdist > 30 {
-        return Err(CreatorImageError::Invalid("cabecalho Huffman dinamico invalido"));
+        return Err(CreatorImageError::Invalid(
+            "cabecalho Huffman dinamico invalido",
+        ));
     }
 
     let mut cl_lens = [0u8; 19];
@@ -771,9 +814,9 @@ fn dynamic_tables(
         match sym {
             0..=15 => lengths.push(sym as u8),
             16 => {
-                let prev = *lengths
-                    .last()
-                    .ok_or(CreatorImageError::Invalid("repeticao Huffman sem valor anterior"))?;
+                let prev = *lengths.last().ok_or(CreatorImageError::Invalid(
+                    "repeticao Huffman sem valor anterior",
+                ))?;
                 let repeat = reader.read_bits(2)? as usize + 3;
                 for _ in 0..repeat {
                     lengths.push(prev);
@@ -787,11 +830,17 @@ fn dynamic_tables(
                 let repeat = reader.read_bits(7)? as usize + 11;
                 lengths.resize(lengths.len() + repeat, 0);
             }
-            _ => return Err(CreatorImageError::Invalid("simbolo de comprimento invalido")),
+            _ => {
+                return Err(CreatorImageError::Invalid(
+                    "simbolo de comprimento invalido",
+                ))
+            }
         }
     }
     if lengths.len() != total_codes {
-        return Err(CreatorImageError::Invalid("tabela Huffman dinamica excede o limite"));
+        return Err(CreatorImageError::Invalid(
+            "tabela Huffman dinamica excede o limite",
+        ));
     }
 
     Ok((
@@ -810,7 +859,9 @@ fn decompress_zlib(data: &[u8], max_output: usize) -> Result<Vec<u8>, CreatorIma
         return Err(CreatorImageError::Invalid("metodo zlib nao suportado"));
     }
     if (u16::from(cmf) * 256 + u16::from(flg)) % 31 != 0 {
-        return Err(CreatorImageError::Invalid("checksum cabecalho zlib invalido"));
+        return Err(CreatorImageError::Invalid(
+            "checksum cabecalho zlib invalido",
+        ));
     }
     if (flg & 0x20) != 0 {
         return Err(CreatorImageError::Invalid("dicionario zlib nao suportado"));
@@ -844,11 +895,15 @@ fn decompress_zlib(data: &[u8], max_output: usize) -> Result<Vec<u8>, CreatorIma
                 let len = reader.read_u16_aligned()?;
                 let nlen = reader.read_u16_aligned()?;
                 if len != !nlen {
-                    return Err(CreatorImageError::Invalid("comprimento de bloco nao comprimido invalido"));
+                    return Err(CreatorImageError::Invalid(
+                        "comprimento de bloco nao comprimido invalido",
+                    ));
                 }
                 let len_usize = usize::from(len);
                 if out.len() + len_usize > max_output {
-                    return Err(CreatorImageError::Invalid("dados IDAT excedem tamanho esperado"));
+                    return Err(CreatorImageError::Invalid(
+                        "dados IDAT excedem tamanho esperado",
+                    ));
                 }
                 out.extend_from_slice(reader.read_exact_aligned(len_usize)?);
             }
@@ -862,7 +917,9 @@ fn decompress_zlib(data: &[u8], max_output: usize) -> Result<Vec<u8>, CreatorIma
                     let sym = lit_table.decode(&mut reader)?;
                     if sym < 256 {
                         if out.len() >= max_output {
-                            return Err(CreatorImageError::Invalid("dados IDAT excedem tamanho esperado"));
+                            return Err(CreatorImageError::Invalid(
+                                "dados IDAT excedem tamanho esperado",
+                            ));
                         }
                         out.push(sym as u8);
                     } else if sym == 256 {
@@ -870,21 +927,29 @@ fn decompress_zlib(data: &[u8], max_output: usize) -> Result<Vec<u8>, CreatorIma
                     } else {
                         let len_idx = usize::from(sym) - 257;
                         if len_idx >= LEN_BASE.len() {
-                            return Err(CreatorImageError::Invalid("codigo de comprimento DEFLATE invalido"));
+                            return Err(CreatorImageError::Invalid(
+                                "codigo de comprimento DEFLATE invalido",
+                            ));
                         }
                         let length = usize::from(LEN_BASE[len_idx])
                             + reader.read_bits(LEN_EXTRA[len_idx])? as usize;
                         let dist_sym = usize::from(dist_table.decode(&mut reader)?);
                         if dist_sym >= DIST_BASE.len() {
-                            return Err(CreatorImageError::Invalid("codigo de distancia DEFLATE invalido"));
+                            return Err(CreatorImageError::Invalid(
+                                "codigo de distancia DEFLATE invalido",
+                            ));
                         }
                         let distance = usize::from(DIST_BASE[dist_sym])
                             + reader.read_bits(DIST_EXTRA[dist_sym])? as usize;
                         if distance == 0 || distance > out.len() {
-                            return Err(CreatorImageError::Invalid("distancia DEFLATE fora da janela"));
+                            return Err(CreatorImageError::Invalid(
+                                "distancia DEFLATE fora da janela",
+                            ));
                         }
                         if out.len() + length > max_output {
-                            return Err(CreatorImageError::Invalid("dados IDAT excedem tamanho esperado"));
+                            return Err(CreatorImageError::Invalid(
+                                "dados IDAT excedem tamanho esperado",
+                            ));
                         }
                         for _ in 0..length {
                             let b = out[out.len() - distance];
@@ -893,7 +958,11 @@ fn decompress_zlib(data: &[u8], max_output: usize) -> Result<Vec<u8>, CreatorIma
                     }
                 }
             }
-            _ => return Err(CreatorImageError::Invalid("tipo de bloco DEFLATE reservado")),
+            _ => {
+                return Err(CreatorImageError::Invalid(
+                    "tipo de bloco DEFLATE reservado",
+                ))
+            }
         }
 
         if bfinal == 1 {
@@ -1029,11 +1098,7 @@ pub fn render_creator_overlay(frame: &mut Frame, lang: Lang, image: Option<&Crea
 
     let img_zone = zones[0];
     if let Some(img) = image {
-        let lines = render_half_block_lines(
-            img,
-            img_zone.width.saturating_sub(2),
-            img_zone.height,
-        );
+        let lines = render_half_block_lines(img, img_zone.width.saturating_sub(2), img_zone.height);
         let pad_top = img_zone.height.saturating_sub(lines.len() as u16) / 2;
         let mut padded = Vec::with_capacity(pad_top as usize + lines.len());
         for _ in 0..pad_top {

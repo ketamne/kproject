@@ -82,7 +82,10 @@ pub fn t(lang: Lang, key: &'static str) -> &'static str {
 }
 
 /// Retorna os mapas completos de `pt-BR` e `en` para inspecao e testes de paridade de chaves.
-pub fn catalog_maps() -> (&'static BTreeMap<String, String>, &'static BTreeMap<String, String>) {
+pub fn catalog_maps() -> (
+    &'static BTreeMap<String, String>,
+    &'static BTreeMap<String, String>,
+) {
     (pt_br_map(), en_map())
 }
 

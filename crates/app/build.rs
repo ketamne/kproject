@@ -166,7 +166,7 @@ fn build_coff_rsrc_object(ico_bytes: &[u8]) -> Vec<u8> {
     push_u32(&mut coff, 0); // PointerToLinenumbers
     push_u16(&mut coff, reloc_count); // NumberOfRelocations
     push_u16(&mut coff, 0); // NumberOfLinenumbers
-    // IMAGE_SCN_CNT_INITIALIZED_DATA (0x40) | IMAGE_SCN_ALIGN_8BYTES (0x00400000) | IMAGE_SCN_MEM_READ (0x40000000)
+                            // IMAGE_SCN_CNT_INITIALIZED_DATA (0x40) | IMAGE_SCN_ALIGN_8BYTES (0x00400000) | IMAGE_SCN_MEM_READ (0x40000000)
     push_u32(&mut coff, 0x4040_0040);
 
     // Raw section data

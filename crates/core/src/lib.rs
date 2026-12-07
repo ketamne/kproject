@@ -4,6 +4,7 @@ pub mod firefox;
 pub mod hygiene;
 pub mod i18n;
 pub mod killswitch;
+pub mod leak;
 pub mod network;
 pub mod policy;
 pub mod protection;
@@ -11,7 +12,6 @@ pub mod report;
 pub mod snapshot;
 pub mod tor;
 pub mod vpn;
-pub mod leak;
 
 pub use firefox::{
     firefox_profile_for_ketamin_mode, firefox_profile_for_mode, FirefoxProfileMode, KetaminMode,

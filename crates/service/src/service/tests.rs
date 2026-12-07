@@ -69,10 +69,7 @@ struct Harness {
     _sandbox: Sandbox,
 }
 
-fn fake_opener(
-    backend: FakeWfpBackend,
-    opened: Rc<Cell<usize>>,
-) -> BackendOpener<FakeWfpBackend> {
+fn fake_opener(backend: FakeWfpBackend, opened: Rc<Cell<usize>>) -> BackendOpener<FakeWfpBackend> {
     let slot = Rc::new(RefCell::new(Some(backend)));
     Box::new(move || {
         opened.set(opened.get() + 1);
@@ -145,7 +142,11 @@ fn rejected(payload: Payload) -> String {
 }
 
 fn filters(h: &Harness) -> Vec<InstalledFilter> {
-    h.service.backend().unwrap().list_provider_filters().unwrap()
+    h.service
+        .backend()
+        .unwrap()
+        .list_provider_filters()
+        .unwrap()
 }
 
 fn ops(h: &Harness) -> Vec<String> {
@@ -178,7 +179,13 @@ fn activation_cycle_arms_then_undo_removes_everything() {
     let mut h = standard("cycle");
     let initial = h.service.snapshot();
     assert_eq!(initial.kill_switch, KillSwitchView::Inactive);
-    assert_eq!(initial.vpn, VpnView::Connected { name: "FakeVPN".into(), luid: 77 });
+    assert_eq!(
+        initial.vpn,
+        VpnView::Connected {
+            name: "FakeVPN".into(),
+            luid: 77
+        }
+    );
     assert_nothing_implemented_is_claimed(&initial);
 
     let armed = snapshot_of(payload(&mut h, Command::Activate { mode: Mode::Strict }));
@@ -212,7 +219,10 @@ fn activation_cycle_arms_then_undo_removes_everything() {
 #[test]
 fn undo_with_nothing_active_is_reported_as_nothing_to_undo() {
     let mut h = standard("nothing");
-    assert!(matches!(payload(&mut h, Command::Undo {}), Payload::NothingToUndo));
+    assert!(matches!(
+        payload(&mut h, Command::Undo {}),
+        Payload::NothingToUndo
+    ));
     assert_eq!(h.opened.get(), 0);
 }
 
@@ -237,7 +247,11 @@ fn failed_transaction_rolls_back_in_memory_and_enters_failed_state() {
     let log = ops(&h);
     assert_eq!(count(&log, "rollback"), 1);
     assert_eq!(count(&log, "failed"), 1);
-    assert_eq!(count(&log, "add"), 0, "adicao so e auditada depois do commit");
+    assert_eq!(
+        count(&log, "add"),
+        0,
+        "adicao so e auditada depois do commit"
+    );
 
     // Failed so sai por Undo.
     h.service.backend_mut().unwrap().inject_failure(None);
@@ -256,14 +270,22 @@ fn missing_or_wrong_lab_gate_refuses_with_audit_and_never_opens_the_backend() {
         env.lab_apps = vec![r"D:\lab\curl-copy.exe".into()];
         let mut h = harness_with(sandbox, env, vpn(77), FakeWfpBackend::new());
 
-        let activate = rejected(payload(&mut h, Command::Activate { mode: Mode::Reduced }));
+        let activate = rejected(payload(
+            &mut h,
+            Command::Activate {
+                mode: Mode::Reduced,
+            },
+        ));
         assert!(activate.contains("KETAMIN_LAB"), "{activate}");
         let panic = rejected(payload(&mut h, Command::Panic {}));
         assert!(panic.contains("KETAMIN_LAB"), "{panic}");
 
         assert_eq!(h.opened.get(), 0, "lab={lab:?}");
         assert_eq!(h.service.snapshot().kill_switch, KillSwitchView::Inactive);
-        assert!(matches!(payload(&mut h, Command::Undo {}), Payload::NothingToUndo));
+        assert!(matches!(
+            payload(&mut h, Command::Undo {}),
+            Payload::NothingToUndo
+        ));
         assert_eq!(count(&ops(&h), "lab_refused"), 2, "lab={lab:?}");
     }
 
@@ -272,7 +294,12 @@ fn missing_or_wrong_lab_gate_refuses_with_audit_and_never_opens_the_backend() {
     sandbox.firefox();
     let env = sandbox.env(None);
     let mut h = harness_with(sandbox, env, vpn(77), FakeWfpBackend::new());
-    let snap = snapshot_of(payload(&mut h, Command::Activate { mode: Mode::Reduced }));
+    let snap = snapshot_of(payload(
+        &mut h,
+        Command::Activate {
+            mode: Mode::Reduced,
+        },
+    ));
     assert_eq!(snap.kill_switch, KillSwitchView::Armed);
     assert_eq!(h.opened.get(), 1);
 }
@@ -281,13 +308,22 @@ fn missing_or_wrong_lab_gate_refuses_with_audit_and_never_opens_the_backend() {
 fn panic_from_armed_blocks_and_holds_until_undo() {
     let mut h = standard("panic-armed");
     let events = h.service.subscribe();
-    snapshot_of(payload(&mut h, Command::Activate { mode: Mode::Reduced }));
+    snapshot_of(payload(
+        &mut h,
+        Command::Activate {
+            mode: Mode::Reduced,
+        },
+    ));
     assert_eq!(filters(&h).len(), 6);
 
     let blocked = snapshot_of(payload(&mut h, Command::Panic {}));
     assert_eq!(blocked.kill_switch, KillSwitchView::Blocking);
     assert!(blocked.panic_hold);
-    assert_eq!(filters(&h).len(), 12, "bloqueio base + loopback + 8 filtros maximos de panico");
+    assert_eq!(
+        filters(&h).len(),
+        12,
+        "bloqueio base + loopback + 8 filtros maximos de panico"
+    );
     assert_eq!(blocks(&h), 10);
 
     // A VPN voltar com outro LUID nao rearma enquanto o panico esta ativo.
@@ -295,14 +331,23 @@ fn panic_from_armed_blocks_and_holds_until_undo() {
     h.service.on_network_change();
     assert_eq!(h.service.snapshot().kill_switch, KillSwitchView::Blocking);
     assert_eq!(filters(&h).len(), 12);
-    assert_eq!(h.service.snapshot().vpn, VpnView::Connected { name: "FakeVPN".into(), luid: 88 });
+    assert_eq!(
+        h.service.snapshot().vpn,
+        VpnView::Connected {
+            name: "FakeVPN".into(),
+            luid: 88
+        }
+    );
 
     let off = snapshot_of(payload(&mut h, Command::Undo {}));
     assert_eq!(off.kill_switch, KillSwitchView::Inactive);
     assert!(!off.panic_hold);
     assert!(filters(&h).is_empty());
 
-    let seen: Vec<_> = events.try_iter().map(|e| (e.from, e.to, e.panic_hold)).collect();
+    let seen: Vec<_> = events
+        .try_iter()
+        .map(|e| (e.from, e.to, e.panic_hold))
+        .collect();
     assert_eq!(
         seen,
         vec![
@@ -333,7 +378,12 @@ fn panic_from_off_installs_block_only_even_with_a_vpn_up() {
 fn vpn_drop_blocks_and_return_rearms_with_events_and_audit() {
     let mut h = standard("vpn-cycle");
     let events = h.service.subscribe();
-    snapshot_of(payload(&mut h, Command::Activate { mode: Mode::Reduced }));
+    snapshot_of(payload(
+        &mut h,
+        Command::Activate {
+            mode: Mode::Reduced,
+        },
+    ));
     assert_eq!(filters(&h).len(), 6);
 
     h.probe.set(VpnReading::Disconnected);
@@ -389,12 +439,22 @@ fn runtime_probe_without_real_implementation_never_reports_connected() {
         AuditLogger::new(log),
     );
     assert_eq!(service.snapshot().vpn, VpnView::NoRealProbe);
-    let response = service.dispatch(request(Command::Activate { mode: Mode::Reduced }));
+    let response = service.dispatch(request(Command::Activate {
+        mode: Mode::Reduced,
+    }));
     let s = snapshot_of(response.payload);
     // Sem prova de VPN: bloqueia, nunca arma.
     assert_eq!(s.kill_switch, KillSwitchView::Blocking);
     assert_eq!(s.vpn, VpnView::NoRealProbe);
-    assert_eq!(service.backend().unwrap().list_provider_filters().unwrap().len(), 4);
+    assert_eq!(
+        service
+            .backend()
+            .unwrap()
+            .list_provider_filters()
+            .unwrap()
+            .len(),
+        4
+    );
 }
 
 #[test]
@@ -452,13 +512,20 @@ fn activation_without_embedded_browsers_is_refused_before_opening_the_backend() 
 fn mode_selects_which_embedded_browser_is_filtered() {
     let mut h = standard("modes");
     // Reduzido = so Firefox: 1 programa.
-    let s = snapshot_of(payload(&mut h, Command::Activate { mode: Mode::Reduced }));
+    let s = snapshot_of(payload(
+        &mut h,
+        Command::Activate {
+            mode: Mode::Reduced,
+        },
+    ));
     assert_eq!(s.filters_in_model, 6);
     snapshot_of(payload(&mut h, Command::Undo {}));
     // Tor = so o Tor presente (tor.exe).
     let s = snapshot_of(payload(&mut h, Command::Activate { mode: Mode::Tor }));
     assert_eq!(s.filters_in_model, 6);
-    assert!(filters(&h).iter().all(|f| f.app.to_lowercase().contains(r"browsers\tor")));
+    assert!(filters(&h)
+        .iter()
+        .all(|f| f.app.to_lowercase().contains(r"browsers\tor")));
 }
 
 #[test]
@@ -468,16 +535,28 @@ fn lab_programs_need_the_gate_and_are_filtered_like_browsers() {
     let mut env = sandbox.env(Some("1"));
     env.lab_apps = vec![exe];
     let mut h = harness_with(sandbox, env, vpn(77), FakeWfpBackend::new());
-    let s = snapshot_of(payload(&mut h, Command::Activate { mode: Mode::Reduced }));
+    let s = snapshot_of(payload(
+        &mut h,
+        Command::Activate {
+            mode: Mode::Reduced,
+        },
+    ));
     assert_eq!(s.kill_switch, KillSwitchView::Armed);
     assert_eq!(s.filters_in_model, 6);
-    assert!(filters(&h).iter().all(|f| f.app.to_lowercase().ends_with("curl.exe")));
+    assert!(filters(&h)
+        .iter()
+        .all(|f| f.app.to_lowercase().ends_with("curl.exe")));
 }
 
 #[test]
 fn failed_undo_keeps_filters_reports_failed_and_can_be_retried() {
     let mut h = standard("undo-fail");
-    snapshot_of(payload(&mut h, Command::Activate { mode: Mode::Reduced }));
+    snapshot_of(payload(
+        &mut h,
+        Command::Activate {
+            mode: Mode::Reduced,
+        },
+    ));
     h.service
         .backend_mut()
         .unwrap()
@@ -488,7 +567,13 @@ fn failed_undo_keeps_filters_reports_failed_and_can_be_retried() {
     let s = h.service.snapshot();
     assert_eq!(s.kill_switch, KillSwitchView::Failed);
     assert!(s.kill_switch_note.contains("FALHOU"));
-    assert!(rejected(payload(&mut h, Command::Activate { mode: Mode::Reduced })).contains("Undo"));
+    assert!(rejected(payload(
+        &mut h,
+        Command::Activate {
+            mode: Mode::Reduced
+        }
+    ))
+    .contains("Undo"));
     assert!(rejected(payload(&mut h, Command::Panic {})).contains("Undo"));
 
     h.service.backend_mut().unwrap().inject_failure(None);
@@ -504,7 +589,12 @@ fn snapshot_generation_only_moves_when_the_content_changes() {
     assert_eq!(h.service.snapshot().generation, g0);
     h.service.on_network_change(); // nada mudou
     assert_eq!(h.service.snapshot().generation, g0);
-    snapshot_of(payload(&mut h, Command::Activate { mode: Mode::Reduced }));
+    snapshot_of(payload(
+        &mut h,
+        Command::Activate {
+            mode: Mode::Reduced,
+        },
+    ));
     let g1 = h.service.snapshot().generation;
     assert!(g1 > g0);
     h.probe.set(VpnReading::Disconnected);
@@ -518,7 +608,12 @@ fn snapshot_command_matches_the_service_state_and_never_claims_features() {
     let s = snapshot_of(payload(&mut h, Command::Snapshot {}));
     assert_eq!(s, h.service.snapshot());
     assert_nothing_implemented_is_claimed(&s);
-    snapshot_of(payload(&mut h, Command::Activate { mode: Mode::Reduced }));
+    snapshot_of(payload(
+        &mut h,
+        Command::Activate {
+            mode: Mode::Reduced,
+        },
+    ));
     let s = snapshot_of(payload(&mut h, Command::Snapshot {}));
     assert_eq!(s.kill_switch, KillSwitchView::Armed);
     assert_nothing_implemented_is_claimed(&s);
@@ -555,11 +650,19 @@ fn worker_serves_requests_and_network_events_on_its_own_thread() {
             AuditLogger::new(log),
         )
     });
-    let armed = handle.request(request(Command::Activate { mode: Mode::Reduced }));
-    assert_eq!(snapshot_of(armed.payload).kill_switch, KillSwitchView::Armed);
+    let armed = handle.request(request(Command::Activate {
+        mode: Mode::Reduced,
+    }));
+    assert_eq!(
+        snapshot_of(armed.payload).kill_switch,
+        KillSwitchView::Armed
+    );
     handle.network_changed();
     let snapshot = handle.request(request(Command::Snapshot {}));
-    assert_eq!(snapshot_of(snapshot.payload).kill_switch, KillSwitchView::Armed);
+    assert_eq!(
+        snapshot_of(snapshot.payload).kill_switch,
+        KillSwitchView::Armed
+    );
     handle.shutdown();
     join.join().unwrap();
     // Com a thread encerrada o handle recusa, nunca finge sucesso.
@@ -641,7 +744,9 @@ fn host_vpn_probe_drives_service_through_route_convergence_and_divergence() {
 
     let armed = snapshot_of(
         service
-            .dispatch(request(Command::Activate { mode: Mode::Reduced }))
+            .dispatch(request(Command::Activate {
+                mode: Mode::Reduced,
+            }))
             .payload,
     );
     assert_eq!(armed.kill_switch, KillSwitchView::Armed);
@@ -840,19 +945,18 @@ fn portaria_authorization_allows_owner_and_admins_and_audits_all_mutations_and_r
 
     // 1. Cliente nao autenticado ou intruso e recusado em leitura e em mutacao (pt-BR e en),
     //    e todas as recusas sao gravadas em firewall.jsonl.
-    let unauth_snap = h.service.dispatch_authorized(
-        owner_sid,
-        None,
-        request(Command::Snapshot {}),
-        Lang::PtBr,
-    );
+    let unauth_snap =
+        h.service
+            .dispatch_authorized(owner_sid, None, request(Command::Snapshot {}), Lang::PtBr);
     let msg_pt = rejected(unauth_snap.payload);
     assert!(msg_pt.contains("cliente nao autenticado"), "{msg_pt}");
 
     let intruder_act_pt = h.service.dispatch_authorized(
         owner_sid,
         Some(&intruder),
-        request(Command::Activate { mode: Mode::Reduced }),
+        request(Command::Activate {
+            mode: Mode::Reduced,
+        }),
         Lang::PtBr,
     );
     let msg_intruder_pt = rejected(intruder_act_pt.payload);
@@ -894,15 +998,23 @@ fn portaria_authorization_allows_owner_and_admins_and_audits_all_mutations_and_r
         request(Command::Snapshot {}),
         Lang::PtBr,
     );
-    assert_eq!(snapshot_of(owner_snap.payload).kill_switch, KillSwitchView::Inactive);
+    assert_eq!(
+        snapshot_of(owner_snap.payload).kill_switch,
+        KillSwitchView::Inactive
+    );
 
     let owner_act = h.service.dispatch_authorized(
         owner_sid,
         Some(&owner),
-        request(Command::Activate { mode: Mode::Reduced }),
+        request(Command::Activate {
+            mode: Mode::Reduced,
+        }),
         Lang::PtBr,
     );
-    assert_eq!(snapshot_of(owner_act.payload).kill_switch, KillSwitchView::Armed);
+    assert_eq!(
+        snapshot_of(owner_act.payload).kill_switch,
+        KillSwitchView::Armed
+    );
 
     // 3. Administrador (mesmo com SID diferente do owner) tem acesso a Panic e Undo, tudo auditado.
     let admin_panic = h.service.dispatch_authorized(
@@ -911,15 +1023,18 @@ fn portaria_authorization_allows_owner_and_admins_and_audits_all_mutations_and_r
         request(Command::Panic {}),
         Lang::En,
     );
-    assert_eq!(snapshot_of(admin_panic.payload).kill_switch, KillSwitchView::Blocking);
-
-    let admin_undo = h.service.dispatch_authorized(
-        owner_sid,
-        Some(&admin),
-        request(Command::Undo {}),
-        Lang::En,
+    assert_eq!(
+        snapshot_of(admin_panic.payload).kill_switch,
+        KillSwitchView::Blocking
     );
-    assert_eq!(snapshot_of(admin_undo.payload).kill_switch, KillSwitchView::Inactive);
+
+    let admin_undo =
+        h.service
+            .dispatch_authorized(owner_sid, Some(&admin), request(Command::Undo {}), Lang::En);
+    assert_eq!(
+        snapshot_of(admin_undo.payload).kill_switch,
+        KillSwitchView::Inactive
+    );
 
     // Undo quando ja desligado tambem e auditado como undo_noop.
     let noop_undo = h.service.dispatch_authorized(
@@ -1069,5 +1184,9 @@ fn panic_installs_max_weight_connect_and_recv_blocks_and_undo_cleans_all() {
     let undone = snapshot_of(payload(&mut h, Command::Undo {}));
     assert_eq!(undone.kill_switch, KillSwitchView::Inactive);
     assert!(!undone.panic_hold);
-    assert!(filters(&h).is_empty(), "filtros residuais apos Undo: {:?}", filters(&h));
+    assert!(
+        filters(&h).is_empty(),
+        "filtros residuais apos Undo: {:?}",
+        filters(&h)
+    );
 }

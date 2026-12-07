@@ -27,7 +27,9 @@ const MAX_OVERWRITE_FILE_BYTES: u64 = 128 * 1024 * 1024;
 #[cfg(windows)]
 fn read_hklm_dword(subkey: &str, value_name: &str) -> Option<u32> {
     use std::ptr::null_mut;
-    use windows_sys::Win32::System::Registry::{RegGetValueW, HKEY_LOCAL_MACHINE, RRF_RT_REG_DWORD};
+    use windows_sys::Win32::System::Registry::{
+        RegGetValueW, HKEY_LOCAL_MACHINE, RRF_RT_REG_DWORD,
+    };
 
     let key_wide: Vec<u16> = subkey.encode_utf16().chain(Some(0)).collect();
     let name_wide: Vec<u16> = value_name.encode_utf16().chain(Some(0)).collect();
@@ -223,8 +225,12 @@ pub fn wipe_marked_session_dir_in(
     let marker_path = canonical_profile.join(SESSION_MARKER_NAME);
     if fs::read(&marker_path).ok().as_deref() != Some(SESSION_MARKER_CONTENT) {
         let msg = match lang {
-            ketamin_core::i18n::Lang::En => "ketamin-session.marker missing or invalid; cleanup refused",
-            ketamin_core::i18n::Lang::PtBr => "ketamin-session.marker ausente ou invalido; apagamento recusado",
+            ketamin_core::i18n::Lang::En => {
+                "ketamin-session.marker missing or invalid; cleanup refused"
+            }
+            ketamin_core::i18n::Lang::PtBr => {
+                "ketamin-session.marker ausente ou invalido; apagamento recusado"
+            }
         };
         return Err(io::Error::new(io::ErrorKind::PermissionDenied, msg));
     }
@@ -366,11 +372,7 @@ pub const TELEMETRY_HARDENING_ENTRIES: &[(&str, &str, u32)] = &[
         "AllowTelemetry",
         0,
     ),
-    (
-        r"SYSTEM\CurrentControlSet\Services\DiagTrack",
-        "Start",
-        4,
-    ),
+    (r"SYSTEM\CurrentControlSet\Services\DiagTrack", "Start", 4),
     (
         r"SYSTEM\CurrentControlSet\Services\dmwappushservice",
         "Start",
@@ -572,7 +574,6 @@ pub fn harden_telemetry_with_backend(
     _lab_env: Option<&str>,
     logger: Option<&mut crate::wfp_backend::AuditLogger>,
 ) -> io::Result<TelemetryHardeningBackup> {
-
     let mut original_values = Vec::with_capacity(TELEMETRY_HARDENING_ENTRIES.len());
     for &(subkey, value_name, _) in TELEMETRY_HARDENING_ENTRIES {
         original_values.push((
@@ -751,7 +752,8 @@ fn clean_hkcu_key(subkey: &str, delete_tree: bool, dry_run: bool) -> (CleanerIte
     } else {
         KEY_QUERY_VALUE | KEY_SET_VALUE
     };
-    let status = unsafe { RegOpenKeyExW(HKEY_CURRENT_USER, key_wide.as_ptr(), 0, access, &mut hkey) };
+    let status =
+        unsafe { RegOpenKeyExW(HKEY_CURRENT_USER, key_wide.as_ptr(), 0, access, &mut hkey) };
     if status != 0 {
         return (CleanerItemStatus::Skipped, 0);
     }
@@ -956,7 +958,9 @@ fn flush_dns_cache_native(dry_run: bool) -> CleanerCategoryResult {
 
 /// Executa nativamente em Rust as rotinas forenses do LimpaRastros para as categorias selecionadas.
 pub fn run_native_cleaner(selected: &[CleanerCategoryId], dry_run: bool) -> CleanerRunReport {
-    let appdata = env::var_os("APPDATA").map(PathBuf::from).unwrap_or_default();
+    let appdata = env::var_os("APPDATA")
+        .map(PathBuf::from)
+        .unwrap_or_default();
     let local = env::var_os("LOCALAPPDATA")
         .map(PathBuf::from)
         .unwrap_or_default();
@@ -1179,8 +1183,18 @@ pub fn run_native_cleaner(selected: &[CleanerCategoryId], dry_run: bool) -> Clea
                     dry_run,
                 );
                 let mut reg = 0usize;
-                reg += clean_hkcu_key(r"Software\Microsoft\Terminal Server Client\Servers", true, dry_run).1;
-                reg += clean_hkcu_key(r"Software\Microsoft\Terminal Server Client\Default", false, dry_run).1;
+                reg += clean_hkcu_key(
+                    r"Software\Microsoft\Terminal Server Client\Servers",
+                    true,
+                    dry_run,
+                )
+                .1;
+                reg += clean_hkcu_key(
+                    r"Software\Microsoft\Terminal Server Client\Default",
+                    false,
+                    dry_run,
+                )
+                .1;
                 let final_st = if f > 0 || reg > 0 {
                     CleanerItemStatus::Ok
                 } else {
@@ -1433,14 +1447,15 @@ mod tests {
 
         let err = resolve_limparastros_script_in(std::slice::from_ref(&missing_root)).unwrap_err();
         assert_eq!(err.kind(), io::ErrorKind::NotFound);
-        assert!(err.to_string().contains(r"tools\limparastros\src\Terminal.ps1"));
+        assert!(err
+            .to_string()
+            .contains(r"tools\limparastros\src\Terminal.ps1"));
 
         let script = missing_root.join(r"tools\limparastros\src\Terminal.ps1");
         fs::create_dir_all(script.parent().unwrap()).unwrap();
         fs::write(&script, b"Write-Host 'LimpaRastros'\n").unwrap();
 
-        let resolved =
-            resolve_limparastros_script_in(std::slice::from_ref(&missing_root)).unwrap();
+        let resolved = resolve_limparastros_script_in(std::slice::from_ref(&missing_root)).unwrap();
         assert_eq!(resolved, script.canonicalize().unwrap());
 
         let _ = fs::remove_dir_all(&missing_root);

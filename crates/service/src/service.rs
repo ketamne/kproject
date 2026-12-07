@@ -103,9 +103,8 @@ pub fn authorize_command(
         return Err(i18n::t(lang, "auth_refused_unauthenticated"));
     };
     let is_owner = !owner_sid.trim().is_empty() && identity.sid == owner_sid;
-    let is_admin = identity.is_admin
-        || identity.sid == BUILTIN_ADMINS_SID
-        || identity.sid == LOCAL_SYSTEM_SID;
+    let is_admin =
+        identity.is_admin || identity.sid == BUILTIN_ADMINS_SID || identity.sid == LOCAL_SYSTEM_SID;
     if is_owner || is_admin {
         Ok(())
     } else {
@@ -223,7 +222,12 @@ fn now_secs() -> u64 {
 }
 
 impl<B: WfpBackend, P: VpnProbe> Service<B, P> {
-    pub fn new(env: ServiceEnv, mut probe: P, opener: BackendOpener<B>, logger: AuditLogger) -> Self {
+    pub fn new(
+        env: ServiceEnv,
+        mut probe: P,
+        opener: BackendOpener<B>,
+        logger: AuditLogger,
+    ) -> Self {
         let last_vpn = probe.read();
         let mut service = Self {
             env,
@@ -601,13 +605,21 @@ impl<B: WfpBackend, P: VpnProbe> Service<B, P> {
         let (root, project, lab) = match self.verify_apps(mode) {
             Ok(found) => found,
             Err(reason) => {
-                self.audit("activate_refused", "refuse", &format!("{operation}: {reason}"));
+                self.audit(
+                    "activate_refused",
+                    "refuse",
+                    &format!("{operation}: {reason}"),
+                );
                 return Err(reason);
             }
         };
         if let Err(error) = self.ensure_backend() {
             let reason = format!("backend WFP indisponivel: {error}");
-            self.audit("activate_refused", "refuse", &format!("{operation}: {reason}"));
+            self.audit(
+                "activate_refused",
+                "refuse",
+                &format!("{operation}: {reason}"),
+            );
             return Err(reason);
         }
         let reading = self.probe.read();
@@ -616,7 +628,10 @@ impl<B: WfpBackend, P: VpnProbe> Service<B, P> {
         let luid = if force_block { None } else { reading.luid() };
         let request = EnableRequest {
             project_root: root,
-            apps: project.iter().map(|a| a.canonical_path().to_string()).collect(),
+            apps: project
+                .iter()
+                .map(|a| a.canonical_path().to_string())
+                .collect(),
             lab_apps: lab.iter().map(|a| a.canonical_path().to_string()).collect(),
             lab_env: self.env.lab.clone(),
             vpn_luid: luid,
@@ -627,7 +642,11 @@ impl<B: WfpBackend, P: VpnProbe> Service<B, P> {
             Ok(plan) => plan,
             Err(refusal) => {
                 let reason = refusal.to_string();
-                self.audit("activate_refused", "refuse", &format!("{operation}: {reason}"));
+                self.audit(
+                    "activate_refused",
+                    "refuse",
+                    &format!("{operation}: {reason}"),
+                );
                 self.refresh("recusado");
                 return Err(reason);
             }
@@ -665,7 +684,10 @@ impl<B: WfpBackend, P: VpnProbe> Service<B, P> {
                 }
                 if let Ok(verified) = VerifiedApp::verify_project_app(&root, &candidate) {
                     let path = verified.canonical_path().to_string();
-                    if !out.iter().any(|existing| existing.eq_ignore_ascii_case(&path)) {
+                    if !out
+                        .iter()
+                        .any(|existing| existing.eq_ignore_ascii_case(&path))
+                    {
                         out.push(path);
                     }
                 }
@@ -673,7 +695,10 @@ impl<B: WfpBackend, P: VpnProbe> Service<B, P> {
         }
         for app in &self.verified {
             let path = app.canonical_path().to_string();
-            if !out.iter().any(|existing| existing.eq_ignore_ascii_case(&path)) {
+            if !out
+                .iter()
+                .any(|existing| existing.eq_ignore_ascii_case(&path))
+            {
                 out.push(path);
             }
         }
@@ -747,7 +772,9 @@ impl<B: WfpBackend, P: VpnProbe> Service<B, P> {
                 self.audit(
                     "panic",
                     "hold",
-                    &format!("panico: {added} filtros maximos instalados, {killed} processos encerrados"),
+                    &format!(
+                        "panico: {added} filtros maximos instalados, {killed} processos encerrados"
+                    ),
                 );
                 self.refresh("panico: travado");
                 Ok(())
@@ -781,7 +808,11 @@ impl<B: WfpBackend, P: VpnProbe> Service<B, P> {
                 self.teardown_pending = false;
                 self.hold = false;
                 self.verified.clear();
-                self.audit("undo", "disable", &format!("{removed} filtros removidos da BFE"));
+                self.audit(
+                    "undo",
+                    "disable",
+                    &format!("{removed} filtros removidos da BFE"),
+                );
                 self.refresh("kill switch desligado");
                 Ok(())
             }

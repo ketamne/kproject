@@ -27,7 +27,10 @@ pub enum VpnView {
     /// Nao existe sonda real: nao se sabe se ha VPN. Nunca significa "conectada".
     NoRealProbe,
     Disconnected,
-    Connected { name: String, luid: u64 },
+    Connected {
+        name: String,
+        luid: u64,
+    },
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -147,7 +150,10 @@ mod tests {
             KillSwitchView::from(State::Armed { luid: 1 }),
             KillSwitchView::Armed
         );
-        assert_eq!(KillSwitchView::from(State::Blocking), KillSwitchView::Blocking);
+        assert_eq!(
+            KillSwitchView::from(State::Blocking),
+            KillSwitchView::Blocking
+        );
         assert_eq!(KillSwitchView::from(State::Failed), KillSwitchView::Failed);
     }
 }

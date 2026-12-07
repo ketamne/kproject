@@ -384,7 +384,9 @@ pub fn inspect_owned(mode: Mode) -> Result<WfpInspection, WfpError> {
                 || same_guid(&filter.subLayerKey, &sublayer_key);
             let id = guid_to_text(&filter.filterKey);
             if mine {
-                if id.starts_with("7e9b4c12-0a61-4d3e-9f8b-21c4a7d06") && !report.observed.iter().any(|o| o.id == id) {
+                if id.starts_with("7e9b4c12-0a61-4d3e-9f8b-21c4a7d06")
+                    && !report.observed.iter().any(|o| o.id == id)
+                {
                     report.observed.push(ObservedObject {
                         id,
                         kind: "dynamic_filter".into(),

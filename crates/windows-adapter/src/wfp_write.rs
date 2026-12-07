@@ -36,11 +36,11 @@ use windows_sys::Win32::{
         FWPM_CONDITION_ALE_APP_ID, FWPM_CONDITION_FLAGS, FWPM_CONDITION_IP_LOCAL_INTERFACE,
         FWPM_DISPLAY_DATA0, FWPM_FILTER0, FWPM_FILTER_CONDITION0, FWPM_LAYER_ALE_AUTH_CONNECT_V4,
         FWPM_LAYER_ALE_AUTH_CONNECT_V6, FWPM_LAYER_ALE_AUTH_RECV_ACCEPT_V4,
-        FWPM_LAYER_ALE_AUTH_RECV_ACCEPT_V6, FWPM_PROVIDER0, FWPM_SESSION0, FWPM_SESSION_FLAG_DYNAMIC,
-        FWPM_SUBLAYER0, FWP_ACTION_BLOCK, FWP_ACTION_PERMIT, FWP_BYTE_BLOB, FWP_BYTE_BLOB_TYPE,
-        FWP_CONDITION_FLAG_IS_LOOPBACK, FWP_CONDITION_VALUE0, FWP_CONDITION_VALUE0_0,
-        FWP_MATCH_EQUAL, FWP_MATCH_FLAGS_ALL_SET, FWP_UINT32, FWP_UINT64, FWP_UINT8, FWP_VALUE0,
-        FWP_VALUE0_0,
+        FWPM_LAYER_ALE_AUTH_RECV_ACCEPT_V6, FWPM_PROVIDER0, FWPM_SESSION0,
+        FWPM_SESSION_FLAG_DYNAMIC, FWPM_SUBLAYER0, FWP_ACTION_BLOCK, FWP_ACTION_PERMIT,
+        FWP_BYTE_BLOB, FWP_BYTE_BLOB_TYPE, FWP_CONDITION_FLAG_IS_LOOPBACK, FWP_CONDITION_VALUE0,
+        FWP_CONDITION_VALUE0_0, FWP_MATCH_EQUAL, FWP_MATCH_FLAGS_ALL_SET, FWP_UINT32, FWP_UINT64,
+        FWP_UINT8, FWP_VALUE0, FWP_VALUE0_0,
     },
     System::Rpc::RPC_C_AUTHN_DEFAULT,
 };
@@ -160,8 +160,9 @@ pub fn build_wfp_condition_descriptors(
     if spec.app.trim().is_empty() {
         return Err(BackendError::InvalidFilterSpec {
             id: spec.id.clone(),
-            reason: "caminho do executavel (app) vazio; proibido criar filtro global na maquina inteira"
-                .into(),
+            reason:
+                "caminho do executavel (app) vazio; proibido criar filtro global na maquina inteira"
+                    .into(),
         });
     }
     if spec.weight == 0 || spec.weight > 15 {
@@ -215,7 +216,8 @@ pub fn build_wfp_condition_descriptors(
             if luid == 0 {
                 return Err(BackendError::InvalidFilterSpec {
                     id: spec.id.clone(),
-                    reason: "Condition::Interface(0) invalido: LUID da VPN nao pode ser zero".into(),
+                    reason: "Condition::Interface(0) invalido: LUID da VPN nao pode ser zero"
+                        .into(),
                 });
             }
             descriptors.push(WfpConditionDescriptor::IpLocalInterface { luid });
@@ -622,9 +624,7 @@ fn filter_add(
         subLayerKey: sublayer_guid,
         weight: FWP_VALUE0 {
             r#type: FWP_UINT8,
-            Anonymous: FWP_VALUE0_0 {
-                uint8: spec.weight,
-            },
+            Anonymous: FWP_VALUE0_0 { uint8: spec.weight },
         },
         numFilterConditions: raw_conditions.len() as u32,
         filterCondition: raw_conditions.as_mut_ptr(),
@@ -967,7 +967,9 @@ impl WfpBackend for RealWfpBackend {
             .project_root
             .as_deref()
             .and_then(|r| r.to_str())
-            .is_some_and(|root| ketamin_core::killswitch::validate_project_app(root, &filter.app).is_ok());
+            .is_some_and(|root| {
+                ketamin_core::killswitch::validate_project_app(root, &filter.app).is_ok()
+            });
         if !is_project_browser {
             enforce_lab_gate(
                 None,
@@ -980,11 +982,8 @@ impl WfpBackend for RealWfpBackend {
         }
 
         // 2. Valida escopo do aplicativo e constroi descritores de condicoes (garantindo ALE_APP_ID).
-        let descriptors = build_wfp_condition_descriptors(
-            filter,
-            self.project_root.as_deref(),
-            &self.lab_apps,
-        )?;
+        let descriptors =
+            build_wfp_condition_descriptors(filter, self.project_root.as_deref(), &self.lab_apps)?;
         let filter_guid =
             guid_from_text(&filter.id).ok_or_else(|| BackendError::InvalidFilterSpec {
                 id: filter.id.clone(),
@@ -1342,9 +1341,7 @@ mod tests {
 
         // 3) Mesmo em `lab_apps`, o Firefox habitual em `C:\Program Files\Mozilla Firefox` continua recusado!
         let denied_lab = vec![r"C:\Program Files\Mozilla Firefox\firefox.exe".to_string()];
-        assert!(
-            build_wfp_condition_descriptors(&outside_spec, Some(root), &denied_lab).is_err()
-        );
+        assert!(build_wfp_condition_descriptors(&outside_spec, Some(root), &denied_lab).is_err());
 
         // 4) Um executavel de laboratorio valido (`C:\LabTools\curl.exe`) em `lab_apps` e aceito!
         outside_spec.app = r"C:\LabTools\curl.exe".into();

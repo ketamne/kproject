@@ -7,12 +7,7 @@
 //!   acessa o sistema de arquivos.
 //! - Nenhum numero de demonstracao e fixado; todos os estados derivam das evidencias reais
 //!   ou simuladas nos testes (`VERIFICADO`, `NAO VERIFICADO`, `FALHOU`, `NAO IMPLEMENTADO`).
-use crate::{
-    killswitch::validate_project_app,
-    leak::VerificationState,
-    plain,
-    snapshot::Feature,
-};
+use crate::{killswitch::validate_project_app, leak::VerificationState, plain, snapshot::Feature};
 use serde::{Deserialize, Serialize};
 use std::net::IpAddr;
 
@@ -150,8 +145,10 @@ pub fn parse_control_response(transcript: &str) -> TorControlReading {
                 "1" => Some(true),
                 "0" => Some(false),
                 _ => {
-                    reading.control_error =
-                        Some(format!("valor invalido em circuit-established: {}", plain(rest)));
+                    reading.control_error = Some(format!(
+                        "valor invalido em circuit-established: {}",
+                        plain(rest)
+                    ));
                     return reading;
                 }
             };
@@ -160,8 +157,10 @@ pub fn parse_control_response(transcript: &str) -> TorControlReading {
                 "1" => Some(true),
                 "0" => Some(false),
                 _ => {
-                    reading.control_error =
-                        Some(format!("valor invalido em enough-dir-info: {}", plain(rest)));
+                    reading.control_error = Some(format!(
+                        "valor invalido em enough-dir-info: {}",
+                        plain(rest)
+                    ));
                     return reading;
                 }
             };
@@ -279,10 +278,7 @@ pub fn evaluate_integrity(obs: &TorObservation) -> VerificationState {
 
         let Some(actual) = &observed.actual_sha256 else {
             return VerificationState::NotVerified {
-                reason: format!(
-                    "SHA-256 nao calculado para {}",
-                    plain(&entry.relative_path)
-                ),
+                reason: format!("SHA-256 nao calculado para {}", plain(&entry.relative_path)),
             };
         };
 
@@ -350,7 +346,9 @@ pub fn evaluate_circuit(control: Option<&TorControlReading>) -> VerificationStat
             ),
         },
         (Some(100), Some(false), _) => VerificationState::Failed {
-            reason: "bootstrap em 100%, mas nenhum circuito Tor estabelecido (circuit-established=0)".into(),
+            reason:
+                "bootstrap em 100%, mas nenhum circuito Tor estabelecido (circuit-established=0)"
+                    .into(),
         },
         _ => VerificationState::NotVerified {
             reason: "leitura parcial do ControlPort do Tor".into(),
@@ -686,7 +684,8 @@ mod tests {
         assert_eq!(same_ip_report.overall.label(), "FALHOU");
         assert_eq!(same_ip_report.feature, Feature::Failed);
 
-        let auth_err_control = parse_control_response("515 Authentication failed: wrong cookie\r\n");
+        let auth_err_control =
+            parse_control_response("515 Authentication failed: wrong cookie\r\n");
         let ctrl_err_obs = TorObservation {
             control: Some(auth_err_control),
             exit_ip: Some("185.220.101.45".into()),

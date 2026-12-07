@@ -4,9 +4,7 @@
 //!
 //! Nenhuma funcao deste modulo chama APIs de escrita do WFP real (`FwpmFilterAdd0`, etc.).
 use ketamin_core::{
-    killswitch::{
-        validate_lab_app, validate_project_app, Action, FilterSpec, Plan,
-    },
+    killswitch::{validate_lab_app, validate_project_app, Action, FilterSpec, Plan},
     plain,
 };
 use serde::{Deserialize, Serialize};
@@ -383,7 +381,9 @@ impl VerifiedApp {
     pub fn verify_at_install(&self) -> Result<(), PathVerifyError> {
         let current_canonical = canonicalize_checked(&self.original_path)?;
         if !current_canonical.eq_ignore_ascii_case(&self.canonical_path) {
-            return Err(PathVerifyError::ChangedSinceCheck(self.canonical_path.clone()));
+            return Err(PathVerifyError::ChangedSinceCheck(
+                self.canonical_path.clone(),
+            ));
         }
         let (size, creation_time, last_write_time, content_sha256) =
             hash_file_contents(Path::new(&current_canonical))?;
@@ -392,7 +392,9 @@ impl VerifiedApp {
             || last_write_time != self.last_write_time
             || content_sha256 != self.content_sha256
         {
-            return Err(PathVerifyError::ChangedSinceCheck(self.canonical_path.clone()));
+            return Err(PathVerifyError::ChangedSinceCheck(
+                self.canonical_path.clone(),
+            ));
         }
         Ok(())
     }
@@ -476,7 +478,9 @@ impl AuditLogger {
             reject_reparse_in_chain(&self.path)
                 .map_err(|e| io::Error::new(io::ErrorKind::InvalidData, e.to_string()))?;
         }
-        let seq = self.next_seq.max(last_seq_on_disk(&self.path).map_or(1, |n| n + 1));
+        let seq = self
+            .next_seq
+            .max(last_seq_on_disk(&self.path).map_or(1, |n| n + 1));
         let entry = AuditRecord {
             seq,
             operation: plain(operation),
@@ -561,7 +565,9 @@ pub fn describe_wfp_error(code: u32) -> &'static str {
         0x8032_0007 => "FWP_E_SUBLAYER_NOT_FOUND (sublayer WFP nao encontrada)",
         0x8032_0008 => "FWP_E_IN_USE (objeto ainda em uso por filtros ativos)",
         0x8032_0009 => "FWP_E_ALREADY_EXISTS (GUID ja registrado na BFE)",
-        0x8032_000b => "FWP_E_DYNAMIC_SESSION_IN_PROGRESS (objeto nao pertence a esta sessao dinamica)",
+        0x8032_000b => {
+            "FWP_E_DYNAMIC_SESSION_IN_PROGRESS (objeto nao pertence a esta sessao dinamica)"
+        }
         0x8032_000c => "FWP_E_WRONG_SESSION (operacao fora da sessao proprietaria)",
         0x8032_000d => "FWP_E_NO_TXN_IN_PROGRESS (nenhuma transacao BFE em andamento)",
         0x8032_000e => "FWP_E_TXN_IN_PROGRESS (transacao BFE ja aberta nesta sessao)",
@@ -721,7 +727,10 @@ impl WfpBackend for FakeWfpBackend {
     }
 
     fn commit_transaction(&mut self) -> Result<(), BackendError> {
-        let state = self.working.as_ref().ok_or(BackendError::NoTransactionOpen)?;
+        let state = self
+            .working
+            .as_ref()
+            .ok_or(BackendError::NoTransactionOpen)?;
         if self.fail_injection == Some(FailInjection::OnCommit) {
             return Err(BackendError::Engine {
                 step: "commit_transaction".into(),
@@ -745,14 +754,20 @@ impl WfpBackend for FakeWfpBackend {
     }
 
     fn ensure_infrastructure(&mut self) -> Result<(), BackendError> {
-        let state = self.working.as_mut().ok_or(BackendError::NoTransactionOpen)?;
+        let state = self
+            .working
+            .as_mut()
+            .ok_or(BackendError::NoTransactionOpen)?;
         state.provider_installed = true;
         state.sublayer_installed = true;
         Ok(())
     }
 
     fn remove_infrastructure(&mut self) -> Result<(), BackendError> {
-        let state = self.working.as_mut().ok_or(BackendError::NoTransactionOpen)?;
+        let state = self
+            .working
+            .as_mut()
+            .ok_or(BackendError::NoTransactionOpen)?;
         if self.fail_injection == Some(FailInjection::OnRemoveInfrastructure) {
             return Err(BackendError::Engine {
                 step: "remove_infrastructure".into(),
@@ -768,7 +783,10 @@ impl WfpBackend for FakeWfpBackend {
     }
 
     fn add_filter(&mut self, filter: &FilterSpec) -> Result<(), BackendError> {
-        let state = self.working.as_mut().ok_or(BackendError::NoTransactionOpen)?;
+        let state = self
+            .working
+            .as_mut()
+            .ok_or(BackendError::NoTransactionOpen)?;
         if !state.provider_installed || !state.sublayer_installed {
             return Err(BackendError::InfrastructureMissing);
         }
@@ -787,7 +805,10 @@ impl WfpBackend for FakeWfpBackend {
     }
 
     fn remove_filter(&mut self, id: &str) -> Result<(), BackendError> {
-        let state = self.working.as_mut().ok_or(BackendError::NoTransactionOpen)?;
+        let state = self
+            .working
+            .as_mut()
+            .ok_or(BackendError::NoTransactionOpen)?;
         self.remove_calls_in_tx += 1;
         if self.fail_injection == Some(FailInjection::OnRemoveCall(self.remove_calls_in_tx)) {
             return Err(BackendError::Engine {
@@ -809,7 +830,10 @@ impl WfpBackend for FakeWfpBackend {
     }
 
     fn install_panic_blocks(&mut self, app_paths: &[String]) -> Result<usize, BackendError> {
-        let state = self.working.as_mut().ok_or(BackendError::NoTransactionOpen)?;
+        let state = self
+            .working
+            .as_mut()
+            .ok_or(BackendError::NoTransactionOpen)?;
         if !state.provider_installed || !state.sublayer_installed {
             return Err(BackendError::InvalidFilterSpec {
                 id: "panic".into(),
@@ -1019,10 +1043,8 @@ mod tests {
     impl TempSandbox {
         fn new(tag: &str) -> Self {
             let id = COUNTER.fetch_add(1, Ordering::Relaxed);
-            let root = env::temp_dir().join(format!(
-                "ketamin-e2a-{tag}-{}-{id}",
-                std::process::id()
-            ));
+            let root =
+                env::temp_dir().join(format!("ketamin-e2a-{tag}-{}-{id}", std::process::id()));
             let _ = fs::remove_dir_all(&root);
             fs::create_dir_all(&root).unwrap();
             Self { root }
@@ -1061,7 +1083,10 @@ mod tests {
         let plan = machine
             .enable(EnableRequest {
                 project_root: canonical_root,
-                apps: apps.iter().map(|a| a.canonical_path().to_string()).collect(),
+                apps: apps
+                    .iter()
+                    .map(|a| a.canonical_path().to_string())
+                    .collect(),
                 lab_apps: vec![],
                 lab_env: Some("1".into()),
                 vpn_luid: luid,
@@ -1234,7 +1259,10 @@ mod tests {
         assert!(swap_err.is_err());
         machine.mark_failed();
         assert_eq!(machine.state(), State::Failed);
-        assert_eq!(backend.list_provider_filters().unwrap(), snapshot_before_swap);
+        assert_eq!(
+            backend.list_provider_filters().unwrap(),
+            snapshot_before_swap
+        );
         assert_eq!(backend.commit_count(), 1);
         assert_eq!(backend.abort_count(), 2);
 
@@ -1368,8 +1396,8 @@ mod tests {
         let mut backend = FakeWfpBackend::new();
         let mut logger = AuditLogger::new(sandbox.log_path());
 
-        let err = apply_plan_transactional(&mut backend, &enable_plan, &apps, &mut logger)
-            .unwrap_err();
+        let err =
+            apply_plan_transactional(&mut backend, &enable_plan, &apps, &mut logger).unwrap_err();
         assert!(
             matches!(
                 err,

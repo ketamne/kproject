@@ -44,10 +44,9 @@ fn collect_browser_session_evidence(
         }
     }
     if evidence.kill_switch_armed && evidence.vpn_connected && !evidence.public_ip_verified {
-        evidence.public_ip_verified =
-            ketamin_windows::leak::WinHttpPublicIpProbe::new()
-                .fetch_public_ip()
-                .is_some();
+        evidence.public_ip_verified = ketamin_windows::leak::WinHttpPublicIpProbe::new()
+            .fetch_public_ip()
+            .is_some();
     }
     if let Some(root) = ketamin_windows::browser::resolve_project_root_for(kind) {
         match kind {
@@ -330,8 +329,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         let root = std::env::current_dir()?;
         let ff = ketamin_windows::browser::provision_firefox_bundle(&root, profile_mode)
             .map_err(|e| e.to_string());
-        let tor =
-            ketamin_windows::tor::provision_tor_bundle(&root).map_err(|e| e.to_string());
+        let tor = ketamin_windows::tor::provision_tor_bundle(&root).map_err(|e| e.to_string());
         println!(
             "{}",
             serde_json::to_string_pretty(&serde_json::json!({

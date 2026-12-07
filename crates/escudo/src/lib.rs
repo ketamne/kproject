@@ -676,11 +676,7 @@ mod tests {
 
             // 1. Status atual (nao clicavel)
             match &menu[0] {
-                TrayMenuEntry::StatusText {
-                    id,
-                    label,
-                    enabled,
-                } => {
+                TrayMenuEntry::StatusText { id, label, enabled } => {
                     assert_eq!(*id, ID_STATUS_HEADER);
                     assert!(!enabled);
                     assert_eq!(*label, status_header_label(lang, SemaphoreState::Green));
@@ -707,10 +703,7 @@ mod tests {
                     assert_eq!(*label, i18n::t(lang, "tray_menu_switch_mode"));
                     assert_eq!(items.len(), 4);
                     assert_eq!(
-                        items
-                            .iter()
-                            .map(|m| m.mode)
-                            .collect::<Vec<_>>(),
+                        items.iter().map(|m| m.mode).collect::<Vec<_>>(),
                         vec![
                             KetaminMode::Casual,
                             KetaminMode::Fantasma,
@@ -718,16 +711,20 @@ mod tests {
                             KetaminMode::Bunker,
                         ]
                     );
-                    assert!(items
-                        .iter()
-                        .find(|m| m.mode == KetaminMode::Fortaleza)
-                        .unwrap()
-                        .checked);
-                    assert!(!items
-                        .iter()
-                        .find(|m| m.mode == KetaminMode::Casual)
-                        .unwrap()
-                        .checked);
+                    assert!(
+                        items
+                            .iter()
+                            .find(|m| m.mode == KetaminMode::Fortaleza)
+                            .unwrap()
+                            .checked
+                    );
+                    assert!(
+                        !items
+                            .iter()
+                            .find(|m| m.mode == KetaminMode::Casual)
+                            .unwrap()
+                            .checked
+                    );
                 }
                 other => panic!("item 4 inesperado: {other:?}"),
             }
@@ -770,13 +767,19 @@ mod tests {
         }
 
         // Mapeamento de KetaminMode para Mode do nucleo
-        assert_eq!(core_mode_for_ketamin_mode(KetaminMode::Casual), Mode::Reduced);
+        assert_eq!(
+            core_mode_for_ketamin_mode(KetaminMode::Casual),
+            Mode::Reduced
+        );
         assert_eq!(core_mode_for_ketamin_mode(KetaminMode::Fantasma), Mode::Tor);
         assert_eq!(
             core_mode_for_ketamin_mode(KetaminMode::Fortaleza),
             Mode::Strict
         );
-        assert_eq!(core_mode_for_ketamin_mode(KetaminMode::Bunker), Mode::Strict);
+        assert_eq!(
+            core_mode_for_ketamin_mode(KetaminMode::Bunker),
+            Mode::Strict
+        );
     }
 
     #[test]
@@ -839,7 +842,8 @@ mod tests {
     }
 
     #[test]
-    fn notifications_fire_on_vpn_drop_ks_activation_leak_detection_and_mode_switch_without_duplicates() {
+    fn notifications_fire_on_vpn_drop_ks_activation_leak_detection_and_mode_switch_without_duplicates(
+    ) {
         for lang in [Lang::PtBr, Lang::En] {
             let mut client = FakeShieldIpcClient::default();
             let armed = armed_snapshot();

@@ -125,7 +125,8 @@ fn mask_users_paths(input: &str) -> String {
     let mut i = 0;
     while i < input.len() {
         let rest_lower = &lower[i..];
-        let prefix_len = if rest_lower.starts_with("\\users\\") || rest_lower.starts_with("/users/") {
+        let prefix_len = if rest_lower.starts_with("\\users\\") || rest_lower.starts_with("/users/")
+        {
             Some(7)
         } else {
             None
@@ -135,7 +136,9 @@ fn mask_users_paths(input: &str) -> String {
             if after < input.len() {
                 let rem = &input[after..];
                 let user_end = rem
-                    .find(['\\', '/', ' ', '"', '\'', ';', ',', ')', ']', '\r', '\n', '\t'])
+                    .find([
+                        '\\', '/', ' ', '"', '\'', ';', ',', ')', ']', '\r', '\n', '\t',
+                    ])
                     .unwrap_or(rem.len());
                 if user_end > 0 {
                     out.push_str(&input[i..after]);
@@ -260,7 +263,10 @@ pub fn render_security_bulletin_html(input: &ReportInput<'_>) -> String {
             ),
         ),
         VpnView::Disconnected => ("badge-warn", html_escape(i18n::t(lang, "vpn_disconnected"))),
-        VpnView::NoRealProbe => ("badge-muted", html_escape(i18n::t(lang, "state_not_verified"))),
+        VpnView::NoRealProbe => (
+            "badge-muted",
+            html_escape(i18n::t(lang, "state_not_verified")),
+        ),
     };
 
     let (ks_cls, ks_txt) = kill_switch_badge(lang, input.snapshot);
@@ -310,9 +316,7 @@ pub fn render_security_bulletin_html(input: &ReportInput<'_>) -> String {
                 let luid = r
                     .interface_luid
                     .map_or_else(|| "-".to_string(), |v| v.to_string());
-                let err = r
-                    .error
-                    .map_or_else(|| "-".to_string(), |e| format!("{e}"));
+                let err = r.error.map_or_else(|| "-".to_string(), |e| format!("{e}"));
                 network_html.push_str(&format!(
                     "<tr><td>{dest}</td><td>{luid}</td><td>{err}</td></tr>"
                 ));
@@ -480,7 +484,11 @@ pub fn render_security_bulletin_html(input: &ReportInput<'_>) -> String {
         lang_code = if lang == Lang::PtBr { "pt-BR" } else { "en" },
         generated_utc = html_escape(input.generated_utc),
         mode_label = html_escape(input.mode.label()),
-        tel_lbl = html_escape(i18n::t(lang, "label_telemetry").trim().trim_end_matches(':')),
+        tel_lbl = html_escape(
+            i18n::t(lang, "label_telemetry")
+                .trim()
+                .trim_end_matches(':')
+        ),
         tr_lbl = html_escape(i18n::t(lang, "label_traces").trim().trim_end_matches(':')),
         panic_hold = input.snapshot.panic_hold,
         sess_lbl = html_escape(i18n::t(lang, "session_browser_prefix").trim()),
@@ -569,7 +577,9 @@ mod tests {
             assert!(html.contains("#18181C"));
             assert!(html.contains("#FF2D78"));
             assert!(html.contains("data:image/png;base64,iVBORw0KGgo"));
-            assert!(html.contains(r#"<link rel="icon" type="image/png" href="data:image/png;base64,"#));
+            assert!(
+                html.contains(r#"<link rel="icon" type="image/png" href="data:image/png;base64,"#)
+            );
             assert!(!html.to_ascii_lowercase().contains("bob"));
             assert!(!html.to_ascii_lowercase().contains("host-xyz"));
             assert!(!html.contains("S-1-5-21-11-22-33-1000"));

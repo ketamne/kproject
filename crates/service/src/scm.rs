@@ -72,20 +72,14 @@ fn execute() -> Result<(), Box<dyn std::error::Error>> {
         Err(_) => None,
     };
     let owner_sid = OWNER.get().ok_or("usuario autorizado ausente")?;
-    let result = ipc::serve(
-        owner_sid,
-        false,
-        &stop,
-        None,
-        &mut |client, request| {
-            worker_handle.request_authorized(
-                owner_sid,
-                client,
-                request,
-                ketamin_core::i18n::Lang::detect_default(),
-            )
-        },
-    );
+    let result = ipc::serve(owner_sid, false, &stop, None, &mut |client, request| {
+        worker_handle.request_authorized(
+            owner_sid,
+            client,
+            request,
+            ketamin_core::i18n::Lang::detect_default(),
+        )
+    });
     handle.set_service_status(status(
         ServiceState::Stopped,
         if result.is_ok() { 0 } else { 1 },

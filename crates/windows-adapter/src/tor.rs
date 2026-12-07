@@ -7,7 +7,7 @@
 //!   calcula o SHA-256 dos binarios listados em `browsers\tor\ketamin-tor-manifest.json`.
 use crate::wfp_backend::{canonicalize_checked, reject_reparse_in_chain, sha256_hex, Sha256};
 use ketamin_core::tor::{
-     evaluate_tor, TorBinaryObservation, TorManifest, TorObservation, TorProbe, TorReport,
+    evaluate_tor, TorBinaryObservation, TorManifest, TorObservation, TorProbe, TorReport,
 };
 use std::{
     fs,

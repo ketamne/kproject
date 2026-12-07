@@ -2,13 +2,13 @@
 //! minimalista (Preto `#000000`, Branco `#FFFFFF`, Cinza `#A0A0A0` e Rosa `#FF2D78`)
 //! com renderizacao GPU em alta definicao para logo, background personalizavel e `/creator`.
 
+use eframe::egui::text::{LayoutJob, TextFormat};
 use eframe::egui::{
     self, Color32, ColorImage, CornerRadius, FontData, FontDefinitions, FontFamily, FontId, Frame,
     IconData, Key, Margin, Mesh, Pos2, Rect, RichText, ScrollArea, Stroke, TextEdit, TextureHandle,
     TextureOptions, Ui, Vec2,
 };
 use egui_extras::{Size, StripBuilder};
-use eframe::egui::text::{LayoutJob, TextFormat};
 use ketamin_core::{
     branding::{self, SemaphoreState},
     hygiene::{format_bytes_human, CleanerCategoryId, CleanerItemStatus, CleanerRunReport},
@@ -279,7 +279,9 @@ pub fn load_rgba_image_from_path(
         })
         .unwrap_or(false);
     if !ext_ok {
-        return Err(CreatorImageError::Invalid("extensao de imagem nao suportada"));
+        return Err(CreatorImageError::Invalid(
+            "extensao de imagem nao suportada",
+        ));
     }
     let bytes = read_regular_file_bounded(path, max_bytes)?;
     decode_rgba_image_from_bytes(&bytes, max_bytes, max_dim)
@@ -354,9 +356,10 @@ fn load_windows_mono_font_bytes() -> Option<Vec<u8>> {
 pub fn configure_cmd_fonts_and_visuals(ctx: &egui::Context) {
     let mut fonts = FontDefinitions::default();
     if let Some(mono_bytes) = load_windows_mono_font_bytes() {
-        fonts
-            .font_data
-            .insert("cmd_mono".into(), Arc::new(FontData::from_owned(mono_bytes)));
+        fonts.font_data.insert(
+            "cmd_mono".into(),
+            Arc::new(FontData::from_owned(mono_bytes)),
+        );
         if let Some(family) = fonts.families.get_mut(&FontFamily::Monospace) {
             family.insert(0, "cmd_mono".into());
         }
@@ -674,9 +677,14 @@ impl GuiApp {
             .as_deref()
             .and_then(|name| resolve_background_file(&bg_dir, name))
             .and_then(|(name, path)| {
-                load_rgba_image_from_path(&path, MAX_BG_IMAGE_BYTES, MAX_BG_IMAGE_DIM, SUPPORTED_EXTENSIONS)
-                    .ok()
-                    .map(|img| (name, img))
+                load_rgba_image_from_path(
+                    &path,
+                    MAX_BG_IMAGE_BYTES,
+                    MAX_BG_IMAGE_DIM,
+                    SUPPORTED_EXTENSIONS,
+                )
+                .ok()
+                .map(|img| (name, img))
             })
             .or_else(|| {
                 find_default_background_in_dir(&bg_dir).and_then(|name| {
@@ -979,7 +987,10 @@ impl GuiApp {
                 None => trf(
                     lang,
                     "gui_xray_ras_unavailable",
-                    &[("error", format!("{:?}", status.host.network.ras_query_error))],
+                    &[(
+                        "error",
+                        format!("{:?}", status.host.network.ras_query_error),
+                    )],
                 ),
             };
             let mut details = vec![trf(lang, "gui_xray_ras_line", &[("state", state)])];
@@ -1179,7 +1190,10 @@ impl GuiApp {
                 self.bg_image = Some(img);
                 self.bg_texture_dirty = true;
                 self.save_bg_prefs();
-                self.note(format!("{} {name}", i18n::t(lang, "bg_note_applied_prefix")));
+                self.note(format!(
+                    "{} {name}",
+                    i18n::t(lang, "bg_note_applied_prefix")
+                ));
             }
             None => {
                 self.note(format!(
@@ -1266,7 +1280,8 @@ impl GuiApp {
                 true
             }
             Some(target) => {
-                if self.snapshot.kill_switch == KillSwitchView::Armed && previous_mode == self.mode {
+                if self.snapshot.kill_switch == KillSwitchView::Armed && previous_mode == self.mode
+                {
                     self.trigger_navigate(target)
                 } else {
                     self.pending_navigate_after_activate = Some(target);
@@ -1710,18 +1725,16 @@ impl GuiApp {
     fn sync_textures(&mut self, ctx: &egui::Context) {
         if self.logo_texture.is_none() {
             if let Some(img) = self.logo_image.as_ref() {
-                self.logo_texture = Some(ctx.load_texture(
-                    "ketamin_logo_hd",
-                    img.clone(),
-                    TextureOptions::LINEAR,
-                ));
+                self.logo_texture =
+                    Some(ctx.load_texture("ketamin_logo_hd", img.clone(), TextureOptions::LINEAR));
             }
         }
         if self.bg_texture_dirty {
             self.bg_texture_dirty = false;
-            self.bg_texture = self.bg_image.as_ref().map(|img| {
-                ctx.load_texture("ketamin_bg_hd", img.clone(), TextureOptions::LINEAR)
-            });
+            self.bg_texture = self
+                .bg_image
+                .as_ref()
+                .map(|img| ctx.load_texture("ketamin_bg_hd", img.clone(), TextureOptions::LINEAR));
         }
         if self.creator_texture_dirty {
             self.creator_texture_dirty = false;
@@ -1889,7 +1902,13 @@ impl GuiApp {
             .iter()
             .copied()
             .enumerate()
-            .filter_map(|(i, cat)| self.cleaner_selected.get(i).copied().unwrap_or(false).then_some(cat))
+            .filter_map(|(i, cat)| {
+                self.cleaner_selected
+                    .get(i)
+                    .copied()
+                    .unwrap_or(false)
+                    .then_some(cat)
+            })
             .collect();
         if selected.is_empty() {
             self.note(i18n::t(self.lang, "cleaner_no_selection"));
@@ -1974,16 +1993,18 @@ impl GuiApp {
                 // Zona Central: Status do Servico + indicador WFP / Kill Switch
                 ui.label(
                     RichText::new(service_label)
-                        .color(if self.status.is_some() { GUI_WHITE } else { GUI_GRAY })
+                        .color(if self.status.is_some() {
+                            GUI_WHITE
+                        } else {
+                            GUI_GRAY
+                        })
                         .monospace()
                         .strong()
                         .size(11.5),
                 );
                 ui.label(RichText::new("|").color(GUI_GRAY).monospace().size(11.5));
-                let (dot_rect, _) =
-                    ui.allocate_exact_size(Vec2::splat(9.0), egui::Sense::hover());
-                ui.painter()
-                    .circle_filled(dot_rect.center(), 3.8, sem_col);
+                let (dot_rect, _) = ui.allocate_exact_size(Vec2::splat(9.0), egui::Sense::hover());
+                ui.painter().circle_filled(dot_rect.center(), 3.8, sem_col);
                 ui.label(
                     RichText::new(format!(
                         "{}{}",
@@ -2105,8 +2126,16 @@ impl GuiApp {
 
                 ui.horizontal_top(|ui| {
                     // Icone real de assets\branding\ketamin.* a esquerda (proporcao 1:1 nitida)
-                    let icon_box_w = if ui.available_width() >= 410.0 { 104.0 } else { 88.0 };
-                    let icon_size = if ui.available_width() >= 410.0 { 88.0 } else { 76.0 };
+                    let icon_box_w = if ui.available_width() >= 410.0 {
+                        104.0
+                    } else {
+                        88.0
+                    };
+                    let icon_size = if ui.available_width() >= 410.0 {
+                        88.0
+                    } else {
+                        76.0
+                    };
                     ui.allocate_ui_with_layout(
                         Vec2::new(icon_box_w, 0.0),
                         egui::Layout::top_down(egui::Align::Center),
@@ -2298,7 +2327,10 @@ impl GuiApp {
                         for col in 0..2 {
                             let idx = col * per_col + row;
                             let Some((cmd, label_key)) = items.get(idx) else {
-                                ui.allocate_exact_size(Vec2::new(col_w, row_btn_h), egui::Sense::hover());
+                                ui.allocate_exact_size(
+                                    Vec2::new(col_w, row_btn_h),
+                                    egui::Sense::hover(),
+                                );
                                 continue;
                             };
                             let (rect, resp) = ui.allocate_exact_size(
@@ -2318,7 +2350,11 @@ impl GuiApp {
                             let fill = if highlighted { GUI_WHITE } else { GUI_DARK };
                             let stroke = Stroke::new(
                                 1.0,
-                                if highlighted { GUI_WHITE } else { GUI_BORDER_DARK },
+                                if highlighted {
+                                    GUI_WHITE
+                                } else {
+                                    GUI_BORDER_DARK
+                                },
                             );
                             ui.painter().rect(
                                 rect,
@@ -2333,11 +2369,9 @@ impl GuiApp {
                             let desc_text = i18n::t(lang, label_key).to_string();
                             let desc_color = if highlighted { GUI_BLACK } else { GUI_GRAY };
 
-                            let cmd_galley = ui.painter().layout_no_wrap(
-                                cmd_text,
-                                cmd_font.clone(),
-                                cmd_color,
-                            );
+                            let cmd_galley =
+                                ui.painter()
+                                    .layout_no_wrap(cmd_text, cmd_font.clone(), cmd_color);
                             let desc_galley = ui.painter().layout_no_wrap(
                                 desc_text,
                                 desc_font.clone(),
@@ -2570,7 +2604,11 @@ impl GuiApp {
                     .fill(if emphasize { GUI_WHITE } else { GUI_DARK })
                     .stroke(Stroke::new(
                         1.0,
-                        if emphasize { GUI_WHITE } else { GUI_BORDER_DARK },
+                        if emphasize {
+                            GUI_WHITE
+                        } else {
+                            GUI_BORDER_DARK
+                        },
                     ))
                 };
                 let selected_count = self.cleaner_selected.iter().filter(|&&v| v).count();
@@ -2607,7 +2645,10 @@ impl GuiApp {
                 {
                     self.start_native_cleaner(false);
                 }
-                if ui.add(bw_btn(i18n::t(lang, "cleaner_btn_back"), false)).clicked() {
+                if ui
+                    .add(bw_btn(i18n::t(lang, "cleaner_btn_back"), false))
+                    .clicked()
+                {
                     self.active_tab = GuiTab::Main;
                 }
                 if selected_count == 0 {
@@ -3070,7 +3111,9 @@ impl GuiApp {
             ctx.request_repaint_after(Duration::from_secs(1));
         }
 
-        let intro_elapsed = self.intro_started.map(|started| started.elapsed().as_secs_f32());
+        let intro_elapsed = self
+            .intro_started
+            .map(|started| started.elapsed().as_secs_f32());
         if let Some(elapsed) = intro_elapsed {
             if elapsed >= INTRO_TOTAL_SECS {
                 self.intro_started = None;
@@ -3102,9 +3145,9 @@ impl GuiApp {
                     self.confirm_pending(true);
                 }
             } else {
-                if ctx
-                    .input(|i| i.key_pressed(Key::F10) || (i.modifiers.ctrl && i.key_pressed(Key::C)))
-                {
+                if ctx.input(|i| {
+                    i.key_pressed(Key::F10) || (i.modifiers.ctrl && i.key_pressed(Key::C))
+                }) {
                     self.should_exit = true;
                     ctx.send_viewport_cmd(egui::ViewportCommand::Close);
                     return;
@@ -3124,8 +3167,11 @@ impl GuiApp {
                         paint_hd_background(ctx, tex, self.bg_brightness);
                     }
                 } else {
-                    ctx.layer_painter(egui::LayerId::background())
-                        .rect_filled(ctx.content_rect(), 0.0, GUI_BLACK);
+                    ctx.layer_painter(egui::LayerId::background()).rect_filled(
+                        ctx.content_rect(),
+                        0.0,
+                        GUI_BLACK,
+                    );
                 }
 
                 if self.active_tab == GuiTab::Cleaner {
@@ -3162,8 +3208,11 @@ impl GuiApp {
                 paint_hd_background(ctx, tex, self.bg_brightness);
             }
         } else {
-            ctx.layer_painter(egui::LayerId::background())
-                .rect_filled(ctx.content_rect(), 0.0, GUI_BLACK);
+            ctx.layer_painter(egui::LayerId::background()).rect_filled(
+                ctx.content_rect(),
+                0.0,
+                GUI_BLACK,
+            );
         }
 
         if self.active_tab == GuiTab::Cleaner {
@@ -3205,7 +3254,9 @@ const INTRO_FADE_START_SECS: f32 = 3.9;
 const INTRO_TOTAL_SECS: f32 = 4.5;
 
 const EMBEDDED_INTRO_ART_PNG: &[u8] = include_bytes!("../../../assets/intro_art.png");
-const INTRO_ASCII_RAMP: &[char] = &[' ', '.', ':', '-', '=', '+', '*', '#', '%', '@', '░', '▒', '▓', '█'];
+const INTRO_ASCII_RAMP: &[char] = &[
+    ' ', '.', ':', '-', '=', '+', '*', '#', '%', '@', '░', '▒', '▓', '█',
+];
 const INTRO_GLITCH_CHARS: &[char] = &['#', '/', '_', 'X', '0', '1', '=', '%'];
 
 const INTRO_BANNER_LINES: &[&str] = &[
@@ -3219,10 +3270,8 @@ const INTRO_BANNER_LINES: &[&str] = &[
 ];
 
 fn intro_hash(a: u32, b: u32, c: u32) -> u32 {
-    let mut x = a
-        .wrapping_mul(0x9E37_79B1)
-        ^ b.wrapping_mul(0x85EB_CA6B)
-        ^ c.wrapping_mul(0xC2B2_AE35);
+    let mut x =
+        a.wrapping_mul(0x9E37_79B1) ^ b.wrapping_mul(0x85EB_CA6B) ^ c.wrapping_mul(0xC2B2_AE35);
     x ^= x >> 16;
     x = x.wrapping_mul(0x7FEB_352D);
     x ^= x >> 15;
@@ -3259,12 +3308,7 @@ fn intro_progress_bar(progress: f32) -> String {
     let filled = (clamped * 20.0).round() as usize;
     let empty = 20usize.saturating_sub(filled);
     let pct = (clamped * 100.0).round() as u32;
-    format!(
-        "[{}{}] {:>3}%",
-        "█".repeat(filled),
-        "░".repeat(empty),
-        pct
-    )
+    format!("[{}{}] {:>3}%", "█".repeat(filled), "░".repeat(empty), pct)
 }
 
 /// Converte bytes PNG/imagem em grade ASCII/Pixel Art monocromatica preservando aspect ratio ~0.5.
@@ -3286,7 +3330,8 @@ fn image_bytes_to_ascii_grid(bytes: &[u8], target_cols: usize) -> Option<Vec<Vec
         for x in 0..cols {
             let px = resized.get_pixel(x, y);
             let alpha = px[3] as f32 / 255.0;
-            let raw_luma = (0.299 * px[0] as f32 + 0.587 * px[1] as f32 + 0.114 * px[2] as f32) * alpha;
+            let raw_luma =
+                (0.299 * px[0] as f32 + 0.587 * px[1] as f32 + 0.114 * px[2] as f32) * alpha;
             let norm = ((raw_luma / 255.0).clamp(0.0, 1.0)).powf(0.85);
             let luma = (norm * 255.0).round() as u8;
             let ch = if luma < 22 {
@@ -3384,7 +3429,8 @@ impl GuiApp {
                         0.0
                     };
                     let y = start_y + r as f32 * cell_h;
-                    let is_scan_edge = elapsed < 1.8 && r + 1 == reveal_rows && reveal_rows < art_rows;
+                    let is_scan_edge =
+                        elapsed < 1.8 && r + 1 == reveal_rows && reveal_rows < art_rows;
                     for (c, &(ch, luma)) in row.iter().enumerate() {
                         if ch == ' ' {
                             continue;
@@ -3453,7 +3499,10 @@ impl GuiApp {
                     INTRO_WHITE
                 };
                 painter.text(
-                    Pos2::new(rect.center().x + jitter_x, banner_top + idx as f32 * banner_line_h),
+                    Pos2::new(
+                        rect.center().x + jitter_x,
+                        banner_top + idx as f32 * banner_line_h,
+                    ),
                     egui::Align2::CENTER_CENTER,
                     rendered,
                     banner_font.clone(),
@@ -3491,7 +3540,11 @@ impl GuiApp {
                     }
                     let y = list_top + idx as f32 * row_h;
                     let done = elapsed >= *start_t + 0.14;
-                    let status_text = if done { i18n::t(lang, "intro_ok") } else { "[ .. ]" };
+                    let status_text = if done {
+                        i18n::t(lang, "intro_ok")
+                    } else {
+                        "[ .. ]"
+                    };
                     let label_color = if done { INTRO_WHITE } else { INTRO_GRAY };
                     painter.text(
                         Pos2::new(left_x, y),
@@ -3543,21 +3596,19 @@ impl eframe::App for GuiApp {
 pub fn compute_initial_window_rect(work_origin: Pos2, work_size: Vec2) -> (Pos2, Vec2, Vec2) {
     let max_w = (work_size.x - 16.0).max(640.0);
     let max_h = (work_size.y - 38.0).max(460.0);
-    let w = (work_size.x * 0.90)
-        .clamp(820.0, 1480.0)
-        .min(max_w)
-        .floor();
-    let h = (work_size.y * 0.88)
-        .clamp(520.0, 920.0)
-        .min(max_h)
-        .floor();
+    let w = (work_size.x * 0.90).clamp(820.0, 1480.0).min(max_w).floor();
+    let h = (work_size.y * 0.88).clamp(520.0, 920.0).min(max_h).floor();
     let min_w = 820.0_f32.min(w);
     let min_h = 500.0_f32.min(h);
     let outer_w = (w + 16.0).min(work_size.x);
     let outer_h = (h + 38.0).min(work_size.y);
     let pos_x = (work_origin.x + ((work_size.x - outer_w) * 0.5).max(0.0)).floor();
     let pos_y = (work_origin.y + ((work_size.y - outer_h) * 0.5).max(0.0)).floor();
-    (Pos2::new(pos_x, pos_y), Vec2::new(w, h), Vec2::new(min_w, min_h))
+    (
+        Pos2::new(pos_x, pos_y),
+        Vec2::new(w, h),
+        Vec2::new(min_w, min_h),
+    )
 }
 
 #[cfg(windows)]
@@ -3586,14 +3637,8 @@ fn detect_primary_work_area_logical() -> Option<(Pos2, Vec2)> {
         right: 0,
         bottom: 0,
     };
-    let ok = unsafe {
-        SystemParametersInfoW(
-            SPI_GETWORKAREA,
-            0,
-            (&mut rect as *mut WinRect).cast(),
-            0,
-        )
-    };
+    let ok =
+        unsafe { SystemParametersInfoW(SPI_GETWORKAREA, 0, (&mut rect as *mut WinRect).cast(), 0) };
     if ok == 0 {
         return None;
     }
@@ -3622,8 +3667,8 @@ fn detect_primary_work_area_logical() -> Option<(Pos2, Vec2)> {
 /// Abre a janela grafica nativa (`eframe` / `egui`) do Ketamin Project.
 pub fn run() -> Result<(), Box<dyn std::error::Error>> {
     let default_lang = Lang::detect_default();
-    let mut viewport = egui::ViewportBuilder::default()
-        .with_title(i18n::t(default_lang, "window_title"));
+    let mut viewport =
+        egui::ViewportBuilder::default().with_title(i18n::t(default_lang, "window_title"));
     if let Some((origin, work_size)) = detect_primary_work_area_logical() {
         let (pos, inner, min_inner) = compute_initial_window_rect(origin, work_size);
         viewport = viewport
@@ -4022,7 +4067,11 @@ mod tests {
         let (ks_val, _) = format_kill_switch_line_in(lang, &app.snapshot);
         let mut expected = vec![
             format!("{}{}", i18n::t(lang, "label_vpn").trim_start(), vpn_val),
-            format!("{}{}", i18n::t(lang, "label_kill_switch").trim_start(), ks_val),
+            format!(
+                "{}{}",
+                i18n::t(lang, "label_kill_switch").trim_start(),
+                ks_val
+            ),
         ];
         for (key, feat) in [
             ("label_tor", app.snapshot.tor),
@@ -4107,8 +4156,15 @@ mod tests {
 
         // 4. painel Atividade local amplo, no centro e dentro da janela
         let log = app.log_panel_rect;
-        assert!(screen.expand(0.75).contains_rect(log), "[{tag}] log fora da janela: {log:?}");
-        assert!(log.width() >= (w - 20.0) * 0.50, "[{tag}] log estreito: {} em {w}", log.width());
+        assert!(
+            screen.expand(0.75).contains_rect(log),
+            "[{tag}] log fora da janela: {log:?}"
+        );
+        assert!(
+            log.width() >= (w - 20.0) * 0.50,
+            "[{tag}] log estreito: {} em {w}",
+            log.width()
+        );
         assert!(
             log.height() >= (h * 0.36).max(MIN_ROW2_HEIGHT),
             "[{tag}] log baixo: {}",
@@ -4153,8 +4209,16 @@ mod tests {
         // 2. Atividade local ocupa parcela ampla (> 52% da largura util e > 48% da altura)
         let mut app_hd = GuiApp::with_lang(Lang::PtBr);
         render_frames(&mut app_hd, 1229.0, 633.0);
-        assert!(app_hd.log_panel_rect.width() >= (1229.0 - 20.0) * 0.52, "{:?}", app_hd.log_panel_rect);
-        assert!(app_hd.log_panel_rect.height() >= 633.0 * 0.48, "{:?}", app_hd.log_panel_rect);
+        assert!(
+            app_hd.log_panel_rect.width() >= (1229.0 - 20.0) * 0.52,
+            "{:?}",
+            app_hd.log_panel_rect
+        );
+        assert!(
+            app_hd.log_panel_rect.height() >= 633.0 * 0.48,
+            "{:?}",
+            app_hd.log_panel_rect
+        );
 
         // 3. Em 1920x1080 (janela maximizada ou padrao ampla) o log cresce junto com a janela
         let mut wide = GuiApp::with_lang(Lang::PtBr);
@@ -4165,7 +4229,8 @@ mod tests {
 
     #[test]
     fn gui_missing_browsers_emits_actionable_hint_in_both_languages() {
-        let root = std::env::temp_dir().join(format!("ketamin-missing-browsers-{}", std::process::id()));
+        let root =
+            std::env::temp_dir().join(format!("ketamin-missing-browsers-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&root);
         std::fs::create_dir_all(&root).unwrap();
         let missing = missing_browser_artifacts(&root);
@@ -4457,7 +4522,8 @@ mod tests {
             }
 
             // Conclusao automatica apos INTRO_TOTAL_SECS
-            app.intro_started = Some(Instant::now() - Duration::from_secs_f32(INTRO_TOTAL_SECS + 0.1));
+            app.intro_started =
+                Some(Instant::now() - Duration::from_secs_f32(INTRO_TOTAL_SECS + 0.1));
             let _ = ctx.run(raw, |ctx| app.ui_root(ctx));
             assert!(app.intro_started.is_none());
         }
@@ -4488,13 +4554,25 @@ mod tests {
         // Parser aceita ambos os idiomas e /help exibe Quick Start + categorias
         let mut app = GuiApp::with_lang(Lang::En);
         assert!(app.execute_command("/activate"));
-        assert!(matches!(app.pending_service_command.take(), Some(Command::Activate { .. })));
+        assert!(matches!(
+            app.pending_service_command.take(),
+            Some(Command::Activate { .. })
+        ));
         assert!(app.execute_command("/ativar"));
-        assert!(matches!(app.pending_service_command.take(), Some(Command::Activate { .. })));
+        assert!(matches!(
+            app.pending_service_command.take(),
+            Some(Command::Activate { .. })
+        ));
         assert!(app.execute_command("/undo"));
-        assert!(matches!(app.pending_service_command.take(), Some(Command::Undo {})));
+        assert!(matches!(
+            app.pending_service_command.take(),
+            Some(Command::Undo {})
+        ));
         assert!(app.execute_command("/panic"));
-        assert!(matches!(app.pending_service_command.take(), Some(Command::Panic {})));
+        assert!(matches!(
+            app.pending_service_command.take(),
+            Some(Command::Panic {})
+        ));
         assert!(app.execute_command("/clean"));
         assert_eq!(app.active_tab, GuiTab::Cleaner);
         assert!(app.execute_command("/language"));

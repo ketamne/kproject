@@ -21,10 +21,7 @@ const MAX_BODY_BYTES: usize = 64;
 const HTTPS_PORT: u16 = 443;
 
 /// Endpoints HTTPS somente-leitura que retornam o IP publico em texto plano.
-const DEFAULT_ENDPOINTS: &[(&str, &str)] = &[
-    ("api.ipify.org", "/"),
-    ("ifconfig.me", "/ip"),
-];
+const DEFAULT_ENDPOINTS: &[(&str, &str)] = &[("api.ipify.org", "/"), ("ifconfig.me", "/ip")];
 
 struct WinHttpHandle(*mut c_void);
 
@@ -105,9 +102,8 @@ impl WinHttpPublicIpProbe {
         }
 
         let host_w = wide(host);
-        let connect = WinHttpHandle(unsafe {
-            WinHttpConnect(session.0, host_w.as_ptr(), HTTPS_PORT, 0)
-        });
+        let connect =
+            WinHttpHandle(unsafe { WinHttpConnect(session.0, host_w.as_ptr(), HTTPS_PORT, 0) });
         if connect.0.is_null() {
             return None;
         }
